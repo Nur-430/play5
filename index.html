@@ -3,62 +3,63 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>PlayTemplate — Game 3D ala Roblox</title>
+<title>Play5 — Roller Coaster Fantasi</title>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
-  html, body { width: 100%; height: 100%; overflow: hidden; background: #87ceeb; font-family: "Segoe UI", system-ui, sans-serif; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #79c7f2; font-family: "Segoe UI", system-ui, -apple-system, sans-serif; }
   #game { position: fixed; inset: 0; display: block; touch-action: none; }
   .hud { position: fixed; z-index: 10; color: #fff; text-shadow: 0 2px 6px rgba(0,0,0,.45); user-select: none; pointer-events: none; }
   #title { top: 14px; left: 16px; }
   #title h1 { font-size: 22px; letter-spacing: .5px; }
   #title h1 span { color: #ffe14d; }
-  #title p { font-size: 13px; opacity: .9; margin-top: 2px; }
-  #stats { top: 14px; right: 16px; text-align: right; font-size: 13px; line-height: 1.6; background: rgba(0,0,0,.35); padding: 8px 12px; border-radius: 10px; backdrop-filter: blur(4px); }
-  #help { bottom: 14px; left: 16px; font-size: 13px; line-height: 1.7; background: rgba(0,0,0,.35); padding: 10px 14px; border-radius: 10px; backdrop-filter: blur(4px); }
-  #help b { color: #ffe14d; }
-  #toast { top: 50%; left: 50%; transform: translate(-50%,-50%); background: rgba(0,0,0,.65); padding: 14px 22px; border-radius: 12px; font-size: 15px; text-align: center; display: none; }
-  .btn { position: fixed; z-index: 10; border: none; cursor: pointer; font-weight: 700; color: #222; background: #ffe14d; border-radius: 999px; box-shadow: 0 4px 0 #d9b800, 0 6px 14px rgba(0,0,0,.3); }
+  #title p { font-size: 13px; opacity: .95; margin-top: 2px; }
+  #stats { top: 14px; right: 16px; text-align: right; font-size: 14px; line-height: 1.6; background: rgba(0,0,0,.35); padding: 8px 14px; border-radius: 14px; backdrop-filter: blur(4px); }
+  #stats b { color: #ffe14d; font-size: 18px; }
+  #progressWrap { position: fixed; left: 50%; transform: translateX(-50%); bottom: 16px; width: min(420px, 70vw); height: 14px; background: rgba(0,0,0,.35); border-radius: 999px; z-index: 10; overflow: hidden; }
+  #progressBar { height: 100%; width: 0%; background: linear-gradient(90deg, #ff5f6d, #ffc371, #ffe14d, #7CFC00, #4aa8ff, #b06bff); border-radius: 999px; transition: width .2s linear; }
+  #message { top: 22%; left: 50%; transform: translate(-50%,-50%) scale(.8); font-size: clamp(28px, 6vw, 54px); font-weight: 800; color: #fff; text-shadow: 0 4px 0 rgba(0,0,0,.25), 0 8px 24px rgba(0,0,0,.4); opacity: 0; transition: opacity .3s, transform .3s; text-align: center; white-space: nowrap; }
+  #message.show { opacity: 1; transform: translate(-50%,-50%) scale(1); }
+  .btn { position: fixed; z-index: 10; border: none; cursor: pointer; font-weight: 700; color: #222; background: #ffe14d; border-radius: 999px; box-shadow: 0 4px 0 #d9b800, 0 6px 14px rgba(0,0,0,.3); font-family: inherit; }
   .btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #d9b800; }
-  #jumpBtn { right: 20px; bottom: 24px; width: 76px; height: 76px; font-size: 15px; display: none; }
-  #resetBtn { right: 20px; bottom: 112px; width: 52px; height: 52px; font-size: 20px; background: #fff; box-shadow: 0 4px 0 #bbb, 0 6px 14px rgba(0,0,0,.3); }
-  #stick { position: fixed; z-index: 10; left: 20px; bottom: 24px; width: 120px; height: 120px; border-radius: 50%; background: rgba(255,255,255,.18); border: 2px solid rgba(255,255,255,.45); display: none; touch-action: none; }
-  #stickKnob { position: absolute; left: 35px; top: 35px; width: 50px; height: 50px; border-radius: 50%; background: rgba(255,255,255,.85); box-shadow: 0 2px 8px rgba(0,0,0,.35); }
-  #loading { position: fixed; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 12px; background: #1f2937; color: #fff; font-size: 16px; }
+  #pauseBtn { right: 20px; bottom: 44px; padding: 12px 20px; font-size: 15px; }
+  #soundBtn { right: 20px; bottom: 104px; width: 52px; height: 52px; font-size: 20px; background: #fff; box-shadow: 0 4px 0 #bbb, 0 6px 14px rgba(0,0,0,.3); }
+  #restartBtn { right: 84px; bottom: 104px; width: 52px; height: 52px; font-size: 20px; background: #fff; box-shadow: 0 4px 0 #bbb, 0 6px 14px rgba(0,0,0,.3); }
+  #overlay { position: fixed; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 14px; text-align: center; padding: 20px; background: linear-gradient(180deg, rgba(74,168,255,.25), rgba(176,107,255,.45)); color: #fff; }
+  #overlay h1 { font-size: clamp(34px, 8vw, 64px); text-shadow: 0 4px 0 rgba(0,0,0,.2), 0 10px 30px rgba(0,0,0,.35); line-height: 1.05; }
+  #overlay h1 span { color: #ffe14d; }
+  #overlay p { font-size: clamp(15px, 3vw, 19px); text-shadow: 0 2px 8px rgba(0,0,0,.4); max-width: 520px; line-height: 1.5; }
+  #startBtn { position: static; font-size: clamp(19px, 4vw, 24px); padding: 16px 42px; margin-top: 8px; }
+  #overlay small { font-size: 13px; opacity: .9; text-shadow: 0 1px 4px rgba(0,0,0,.4); }
+  #loading { position: fixed; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 12px; background: #1f2937; color: #fff; font-size: 16px; }
   #loading .spin { width: 44px; height: 44px; border: 4px solid rgba(255,255,255,.25); border-top-color: #ffe14d; border-radius: 50%; animation: spin 1s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
-  @media (pointer: coarse) {
-    #jumpBtn, #stick { display: block; }
-    #help { display: none; }
+  @media (max-width: 640px) {
     #title h1 { font-size: 18px; }
+    #stats { font-size: 12px; }
+    #pauseBtn { bottom: 40px; }
   }
 </style>
 </head>
 <body>
 <canvas id="game"></canvas>
 
-<div id="loading"><div class="spin"></div><div>Memuat PlayTemplate…</div></div>
+<div id="title" class="hud"><h1>Roller Coaster <span>Fantasi</span></h1><p>Naik kereta seru di dunia balok warna-warni</p></div>
+<div id="stats" class="hud">Kecepatan<br><b id="speed">0</b> km/jam<br>Putaran: <b id="lap">1</b></div>
+<div id="message" class="hud"></div>
+<div id="progressWrap"><div id="progressBar"></div></div>
 
-<div class="hud" id="title">
-  <h1>PLAY<span>TEMPLATE</span></h1>
-  <p>Game 3D ala Roblox &middot; Map kosong</p>
+<button id="pauseBtn" class="btn">Jeda</button>
+<button id="soundBtn" class="btn" title="Suara">🔊</button>
+<button id="restartBtn" class="btn" title="Ulangi dari awal">↻</button>
+
+<div id="overlay">
+  <h1>Roller Coaster<br><span>Fantasi</span></h1>
+  <p>Kamu naik kereta roller coaster di dunia fantasi! Lewat pelangi, istana, pulau melayang, dan jamur raksasa. Pegangan yang erat ya!</p>
+  <button id="startBtn" class="btn">Ayo Naik!</button>
+  <small>Geser layar / seret mouse untuk melihat-lihat &nbsp;•&nbsp; Spasi = jeda &nbsp;•&nbsp; Untuk anak 4–9 tahun, didampingi orang dewasa ya</small>
 </div>
 
-<div class="hud" id="stats">
-  <div>FPS: <span id="fps">—</span></div>
-  <div>Posisi: <span id="pos">0, 0, 0</span></div>
-  <div>Kecepatan: <span id="speed">0</span> stud/detik</div>
-</div>
-
-<div class="hud" id="help">
-  <b>W A S D</b> / Panah &mdash; Bergerak &nbsp;·&nbsp; <b>Spasi</b> &mdash; Lompat<br>
-  <b>Shift</b> &mdash; Lari &nbsp;·&nbsp; <b>Drag mouse</b> &mdash; Putar kamera &nbsp;·&nbsp; <b>Scroll</b> &mdash; Zoom<br>
-  <b>R</b> &mdash; Kembali ke spawn
-</div>
-
-<div class="hud" id="toast"></div>
-<div id="stick"><div id="stickKnob"></div></div>
-<button class="btn" id="jumpBtn" type="button">LOMPAT</button>
-<button class="btn" id="resetBtn" type="button" title="Kembali ke spawn (R)">⟲</button>
+<div id="loading"><div class="spin"></div>Memuat dunia fantasi...</div>
 
 <script type="importmap">
 { "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js" } }
@@ -67,265 +68,616 @@
 <script type="module">
 import * as THREE from 'three';
 
-// ---------- Setup dasar ----------
+// ---------- Dasar ----------
 const canvas = document.getElementById('game');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x87ceeb);
-scene.fog = new THREE.Fog(0x87ceeb, 90, 220);
+scene.fog = new THREE.Fog(0x9fd8ff, 130, 460);
 
-const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 500);
+const camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.1, 900);
+scene.add(camera);
 
-// ---------- Cahaya ----------
-scene.add(new THREE.HemisphereLight(0xffffff, 0x4a7c3a, 0.9));
-const sun = new THREE.DirectionalLight(0xffffff, 1.6);
-sun.position.set(40, 70, 25);
+// Langit gradasi (kubah)
+{
+  const skyGeo = new THREE.SphereGeometry(800, 24, 16);
+  const skyMat = new THREE.ShaderMaterial({
+    side: THREE.BackSide, depthWrite: false, fog: false,
+    uniforms: {
+      top: { value: new THREE.Color(0x3d9bff) },
+      mid: { value: new THREE.Color(0x8fd4ff) },
+      bot: { value: new THREE.Color(0xd8f3ff) }
+    },
+    vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+    fragmentShader: 'varying vec3 vP; uniform vec3 top; uniform vec3 mid; uniform vec3 bot; void main(){ float h = normalize(vP).y; vec3 c = h > 0.12 ? mix(mid, top, smoothstep(0.12, 0.65, h)) : mix(bot, mid, smoothstep(-0.08, 0.12, h)); gl_FragColor = vec4(c, 1.0); }'
+  });
+  scene.add(new THREE.Mesh(skyGeo, skyMat));
+}
+
+// Cahaya
+scene.add(new THREE.HemisphereLight(0xbfe3ff, 0x7ec850, 0.9));
+const sun = new THREE.DirectionalLight(0xfff2c0, 1.6);
+sun.position.set(120, 180, 80);
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
-sun.shadow.camera.left = -70; sun.shadow.camera.right = 70;
-sun.shadow.camera.top = 70; sun.shadow.camera.bottom = -70;
-sun.shadow.camera.far = 200;
+sun.shadow.camera.left = -190; sun.shadow.camera.right = 190;
+sun.shadow.camera.top = 190; sun.shadow.camera.bottom = -190;
+sun.shadow.camera.far = 500;
+sun.shadow.bias = -0.0005;
 scene.add(sun);
 
-// ---------- Map kosong: baseplate ala Roblox ----------
-// Tekstur baseplate dibuat dari canvas: hijau + stud (tonjolan bulat) khas Roblox.
-function makeBaseplateTexture() {
-  const c = document.createElement('canvas');
-  c.width = c.height = 256;
-  const g = c.getContext('2d');
-  g.fillStyle = '#5aa843'; g.fillRect(0, 0, 256, 256);
-  g.strokeStyle = 'rgba(0,0,0,0.12)'; g.lineWidth = 2;
-  for (let i = 0; i <= 4; i++) {
-    g.beginPath(); g.moveTo(i * 64, 0); g.lineTo(i * 64, 256); g.stroke();
-    g.beginPath(); g.moveTo(0, i * 64); g.lineTo(256, i * 64); g.stroke();
-  }
-  g.fillStyle = 'rgba(255,255,255,0.20)';
-  for (let x = 0; x < 4; x++) for (let y = 0; y < 4; y++) {
-    g.beginPath(); g.arc(x * 64 + 32, y * 64 + 32, 15, 0, Math.PI * 2); g.fill();
-    g.fillStyle = 'rgba(0,0,0,0.10)';
-    g.beginPath(); g.arc(x * 64 + 32, y * 64 + 35, 15, 0, Math.PI); g.fill();
-    g.fillStyle = 'rgba(255,255,255,0.20)';
-  }
-  const tex = new THREE.CanvasTexture(c);
-  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(16, 16);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
+// ---------- Util ----------
+function mulberry32(seed) {
+  return function () {
+    seed |= 0; seed = seed + 0x6D2B79F5 | 0;
+    let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
 }
-
-const MAP_SIZE = 128;          // lebar map (stud)
-const MAP_HALF = MAP_SIZE / 2 - 2;
-const baseplate = new THREE.Mesh(
-  new THREE.BoxGeometry(MAP_SIZE, 1, MAP_SIZE),
-  new THREE.MeshStandardMaterial({ map: makeBaseplateTexture(), roughness: 0.9 })
-);
-baseplate.position.y = -0.5;   // permukaan atas tepat di y = 0
-baseplate.receiveShadow = true;
-scene.add(baseplate);
-
-// Titik spawn di tengah map
-const SPAWN = new THREE.Vector3(0, 0, 0);
-
-// ---------- Karakter blocky ala Roblox (R6) ----------
-function box(w, h, d, color, x, y, z) {
-  const m = new THREE.Mesh(
-    new THREE.BoxGeometry(w, h, d),
-    new THREE.MeshStandardMaterial({ color, roughness: 0.6 })
-  );
+const rand = mulberry32(20261206);
+const lambert = (color) => new THREE.MeshLambertMaterial({ color });
+function box(w, h, d, color, x = 0, y = 0, z = 0, shadow = true) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), lambert(color));
   m.position.set(x, y, z);
-  m.castShadow = true;
+  if (shadow) { m.castShadow = true; m.receiveShadow = true; }
   return m;
 }
-
-const player = new THREE.Group();
-const head  = box(0.7, 0.7, 0.7, 0xf5cd30, 0, 2.15, 0);          // kepala kuning
-const torso = box(0.95, 0.95, 0.5, 0x0d69ac, 0, 1.35, 0);        // badan biru
-const armL  = box(0.35, 0.95, 0.45, 0xf5cd30, -0.68, 1.35, 0);   // lengan kiri
-const armR  = box(0.35, 0.95, 0.45, 0xf5cd30, 0.68, 1.35, 0);    // lengan kanan
-const legL  = box(0.42, 0.9, 0.45, 0x4b974b, -0.24, 0.45, 0);     // kaki kiri hijau
-const legR  = box(0.42, 0.9, 0.45, 0x4b974b, 0.24, 0.45, 0);      // kaki kanan hijau
-// Wajah sederhana: dua mata di depan kepala
-const eyeL = box(0.09, 0.16, 0.02, 0x111111, -0.14, 2.2, 0.36);
-const eyeR = box(0.09, 0.16, 0.02, 0x111111, 0.14, 2.2, 0.36);
-[head, torso, armL, armR, legL, legR, eyeL, eyeR].forEach(p => player.add(p));
-// Pivot lengan di bahu & kaki di pinggul supaya ayunan jalan terlihat natural
-armL.geometry.translate(0, -0.4, 0); armL.position.y = 1.8;
-armR.geometry.translate(0, -0.4, 0); armR.position.y = 1.8;
-legL.geometry.translate(0, -0.45, 0); legL.position.y = 0.9;
-legR.geometry.translate(0, -0.45, 0); legR.position.y = 0.9;
-player.position.copy(SPAWN);
-scene.add(player);
-
-// ---------- State pemain & kamera ----------
-const state = {
-  pos: SPAWN.clone(),
-  vel: new THREE.Vector3(),
-  yaw: 0,            // arah hadap karakter
-  camYaw: Math.PI,   // kamera di belakang karakter
-  camPitch: 0.32,
-  camDist: 9,
-  grounded: true,
-  walkCycle: 0,
-};
-const WALK_SPEED = 7, RUN_SPEED = 11.5, ACCEL = 42, GRAVITY = 28, JUMP_VEL = 11;
-
-const keys = {};
-const toastEl = document.getElementById('toast');
-let toastTimer = null;
-function toast(msg, ms = 2200) {
-  toastEl.textContent = msg;
-  toastEl.style.display = 'block';
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => toastEl.style.display = 'none', ms);
+function cyl(rt, rb, h, color, x = 0, y = 0, z = 0, seg = 12) {
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg), lambert(color));
+  m.position.set(x, y, z);
+  m.castShadow = true; m.receiveShadow = true;
+  return m;
 }
-function respawn() {
-  state.pos.copy(SPAWN);
-  state.vel.set(0, 0, 0);
-  state.camYaw = Math.PI;
-  player.position.copy(SPAWN);
-  toast('Kembali ke spawn!');
+// Teks di papan (canvas texture)
+function signTexture(text, bg = '#ffe14d', fg = '#222233') {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 128;
+  const g = c.getContext('2d');
+  g.fillStyle = bg; g.fillRect(0, 0, 512, 128);
+  g.strokeStyle = fg; g.lineWidth = 10; g.strokeRect(6, 6, 500, 116);
+  g.fillStyle = fg; g.font = 'bold 58px "Segoe UI", sans-serif';
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText(text, 256, 68);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
 }
 
-window.addEventListener('keydown', e => {
-  keys[e.code] = true;
-  if (e.code === 'Space') { e.preventDefault(); tryJump(); }
-  if (e.code === 'KeyR') respawn();
-});
-window.addEventListener('keyup', e => { keys[e.code] = false; });
+// ---------- Rel kereta (jalur tertutup) ----------
+const trackPoints = [
+  new THREE.Vector3(0, 6, 62),     // stasiun
+  new THREE.Vector3(34, 12, 52),
+  new THREE.Vector3(62, 20, 26),   // naik
+  new THREE.Vector3(70, 24, -8),   // titik tertinggi
+  new THREE.Vector3(58, 10, -46),  // turunan besar
+  new THREE.Vector3(28, 5, -68),   // titik terendah
+  new THREE.Vector3(-12, 6, -70),
+  new THREE.Vector3(-48, 9, -58),
+  new THREE.Vector3(-72, 16, -30), // bukit kedua
+  new THREE.Vector3(-76, 19, 4),
+  new THREE.Vector3(-60, 8, 38),   // turun lagi
+  new THREE.Vector3(-30, 5, 58),
+];
+const curve = new THREE.CatmullRomCurve3(trackPoints, true, 'centripetal');
+const TRACK_SEGMENTS = 600;
+const trackLength = curve.getLength();
+const spaced = curve.getSpacedPoints(TRACK_SEGMENTS);
+const frames = curve.computeFrenetFrames(TRACK_SEGMENTS, true);
 
-function tryJump() {
-  if (state.grounded) { state.vel.y = JUMP_VEL; state.grounded = false; }
+function offsetPoint(t, nOff, bOff) {
+  const i = Math.min(TRACK_SEGMENTS, Math.round(t * TRACK_SEGMENTS));
+  const p = curve.getPointAt(t);
+  return p.clone().addScaledVector(frames.normals[i], nOff).addScaledVector(frames.binormals[i], bOff);
 }
-document.getElementById('jumpBtn').addEventListener('click', tryJump);
-document.getElementById('resetBtn').addEventListener('click', respawn);
-
-// Kamera: drag mouse (atau sentuh sisi kanan layar di HP)
-let dragging = false, lastX = 0, lastY = 0;
-canvas.addEventListener('pointerdown', e => {
-  if (e.pointerType === 'touch' && e.clientX < window.innerWidth * 0.45) return; // area joystick
-  dragging = true; lastX = e.clientX; lastY = e.clientY;
-});
-window.addEventListener('pointermove', e => {
-  if (!dragging) return;
-  state.camYaw -= (e.clientX - lastX) * 0.005;
-  state.camPitch = THREE.MathUtils.clamp(state.camPitch + (e.clientY - lastY) * 0.004, -0.15, 1.1);
-  lastX = e.clientX; lastY = e.clientY;
-});
-window.addEventListener('pointerup', () => dragging = false);
-canvas.addEventListener('wheel', e => {
-  e.preventDefault();
-  state.camDist = THREE.MathUtils.clamp(state.camDist + e.deltaY * 0.01, 4, 16);
-}, { passive: false });
-
-// Joystick virtual (HP)
-const stick = document.getElementById('stick');
-const knob = document.getElementById('stickKnob');
-const joy = { x: 0, y: 0, active: false, id: null };
-stick.addEventListener('pointerdown', e => { joy.active = true; joy.id = e.pointerId; stick.setPointerCapture(e.pointerId); moveJoy(e); });
-stick.addEventListener('pointermove', e => { if (joy.active && e.pointerId === joy.id) moveJoy(e); });
-function endJoy(e) { if (e.pointerId === joy.id) { joy.active = false; joy.x = joy.y = 0; knob.style.left = '35px'; knob.style.top = '35px'; } }
-stick.addEventListener('pointerup', endJoy);
-stick.addEventListener('pointercancel', endJoy);
-function moveJoy(e) {
-  const r = stick.getBoundingClientRect();
-  let dx = (e.clientX - (r.left + r.width / 2)) / (r.width / 2);
-  let dy = (e.clientY - (r.top + r.height / 2)) / (r.height / 2);
-  const len = Math.hypot(dx, dy);
-  if (len > 1) { dx /= len; dy /= len; }
-  joy.x = dx; joy.y = dy;
-  knob.style.left = (35 + dx * 35) + 'px';
-  knob.style.top = (35 + dy * 35) + 'px';
+function offsetCurve(nOff, bOff, samples = 220) {
+  const pts = [];
+  for (let i = 0; i < samples; i++) pts.push(offsetPoint(i / samples, nOff, bOff));
+  return new THREE.CatmullRomCurve3(pts, true, 'catmullrom');
 }
 
-// ---------- Loop utama ----------
-const clock = new THREE.Clock();
-const posEl = document.getElementById('pos');
-const speedEl = document.getElementById('speed');
-const fpsEl = document.getElementById('fps');
-let frames = 0, fpsTime = 0;
-document.getElementById('loading').style.display = 'none';
-
-function update(dt) {
-  // Input gerak (relatif terhadap arah kamera)
-  let fwd = (keys['KeyW'] || keys['ArrowUp'] ? 1 : 0) - (keys['KeyS'] || keys['ArrowDown'] ? 1 : 0) - joy.y;
-  let str = (keys['KeyD'] || keys['ArrowRight'] ? 1 : 0) - (keys['KeyA'] || keys['ArrowLeft'] ? 1 : 0) + joy.x;
-  const len = Math.hypot(fwd, str);
-  if (len > 1) { fwd /= len; str /= len; }
-
-  const sin = Math.sin(state.camYaw), cos = Math.cos(state.camYaw);
-  const wish = new THREE.Vector3(
-    -sin * fwd + cos * str,
-    0,
-    -cos * fwd - sin * str
-  );
-  const maxSpeed = (keys['ShiftLeft'] || keys['ShiftRight']) ? RUN_SPEED : WALK_SPEED;
-  const target = wish.multiplyScalar(maxSpeed);
-
-  // Percepatan + gesekan sederhana
-  state.vel.x = THREE.MathUtils.damp(state.vel.x, target.x, 8, dt);
-  state.vel.z = THREE.MathUtils.damp(state.vel.z, target.z, 8, dt);
-
-  // Gravitasi & lompat
-  state.vel.y -= GRAVITY * dt;
-  state.pos.addScaledVector(state.vel, dt);
-
-  // Lantai baseplate (y = 0) + batas tepi map
-  if (state.pos.y <= 0) { state.pos.y = 0; state.vel.y = 0; state.grounded = true; }
-  state.pos.x = THREE.MathUtils.clamp(state.pos.x, -MAP_HALF, MAP_HALF);
-  state.pos.z = THREE.MathUtils.clamp(state.pos.z, -MAP_HALF, MAP_HALF);
-  player.position.copy(state.pos);
-
-  // Hadap sesuai arah gerak + animasi jalan
-  const hSpeed = Math.hypot(state.vel.x, state.vel.z);
-  if (hSpeed > 0.5) {
-    const targetYaw = Math.atan2(state.vel.x, state.vel.z);
-    let d = targetYaw - state.yaw;
-    while (d > Math.PI) d -= Math.PI * 2;
-    while (d < -Math.PI) d += Math.PI * 2;
-    state.yaw += d * Math.min(1, dt * 12);
-    state.walkCycle += dt * hSpeed * 1.6;
+// Tulang tengah rel (merah) + 2 rel besi
+const spine = new THREE.Mesh(new THREE.TubeGeometry(curve, TRACK_SEGMENTS, 0.34, 8, true), lambert(0xe23b3b));
+spine.castShadow = true; scene.add(spine);
+for (const side of [-1, 1]) {
+  const rail = new THREE.Mesh(new THREE.TubeGeometry(offsetCurve(0.3, side * 0.55), 400, 0.09, 6, true), lambert(0xdfe6ea));
+  rail.castShadow = true; scene.add(rail);
+}
+// Bantalan rel (instanced)
+{
+  const tieGeo = new THREE.BoxGeometry(1.5, 0.12, 0.4);
+  const tieMat = lambert(0x5b4636);
+  const count = 300;
+  const ties = new THREE.InstancedMesh(tieGeo, tieMat, count);
+  const m4 = new THREE.Matrix4();
+  for (let i = 0; i < count; i++) {
+    const t = i / count;
+    const idx = Math.min(TRACK_SEGMENTS, Math.round(t * TRACK_SEGMENTS));
+    const p = curve.getPointAt(t);
+    m4.makeBasis(frames.binormals[idx], frames.normals[idx], frames.tangents[idx]);
+    m4.setPosition(p.x, p.y, p.z);
+    ties.setMatrixAt(i, m4);
   }
-  player.rotation.y = state.yaw;
-  const swing = state.grounded ? Math.sin(state.walkCycle) * Math.min(1, hSpeed / WALK_SPEED) * 0.75 : 0.5;
-  legL.rotation.x = swing; legR.rotation.x = -swing;
-  armL.rotation.x = -swing; armR.rotation.x = swing;
-  if (!state.grounded) { armL.rotation.x = -2.4; armR.rotation.x = -2.4; }
-  head.position.y = 2.15 + (state.grounded ? Math.abs(Math.sin(state.walkCycle)) * 0.03 : 0);
-
-  // Kamera third-person mengikuti pemain
-  const cx = state.pos.x + Math.sin(state.camYaw) * Math.cos(state.camPitch) * state.camDist;
-  const cz = state.pos.z + Math.cos(state.camYaw) * Math.cos(state.camPitch) * state.camDist;
-  const cy = state.pos.y + 2 + Math.sin(state.camPitch) * state.camDist;
-  camera.position.set(cx, Math.max(cy, 0.6), cz);
-  camera.lookAt(state.pos.x, state.pos.y + 1.8, state.pos.z);
-
-  // HUD
-  posEl.textContent = `${state.pos.x.toFixed(0)}, ${state.pos.y.toFixed(1)}, ${state.pos.z.toFixed(0)}`;
-  speedEl.textContent = hSpeed.toFixed(1);
+  ties.castShadow = true; ties.receiveShadow = true;
+  scene.add(ties);
+}
+// Tiang penyangga
+{
+  const colMat = lambert(0xcfd8dc);
+  for (let i = 0; i < TRACK_SEGMENTS; i += 24) {
+    const p = spaced[i];
+    if (p.y < 3.5) continue;
+    const h = p.y - 0.2;
+    const col = new THREE.Mesh(new THREE.BoxGeometry(0.9, h, 0.9), colMat);
+    col.position.set(p.x, h / 2, p.z);
+    col.castShadow = true; col.receiveShadow = true;
+    scene.add(col);
+    const beam = box(2.2, 0.35, 0.35, 0xcfd8dc, p.x, p.y - 0.5, p.z);
+    scene.add(beam);
+  }
 }
 
-function loop() {
-  requestAnimationFrame(loop);
-  const dt = Math.min(clock.getDelta(), 0.05);
-  update(dt);
-  renderer.render(scene, camera);
-  frames++; fpsTime += dt;
-  if (fpsTime >= 0.5) { fpsEl.textContent = Math.round(frames / fpsTime); frames = 0; fpsTime = 0; }
+// ---------- Tanah & dunia fantasi ----------
+// Baseplate hijau ala Roblox + studs
+{
+  const ground = box(380, 2, 380, 0x58b368, 0, -1, 0);
+  ground.receiveShadow = true; scene.add(ground);
+  const studGeo = new THREE.CylinderGeometry(0.85, 0.85, 0.5, 10);
+  const studMat = lambert(0x6cc476);
+  const n = 48, gap = 380 / n;
+  const studs = new THREE.InstancedMesh(studGeo, studMat, n * n);
+  const m4 = new THREE.Matrix4();
+  let k = 0;
+  for (let ix = 0; ix < n; ix++) for (let iz = 0; iz < n; iz++) {
+    m4.makeTranslation(-190 + gap / 2 + ix * gap, 0.25, -190 + gap / 2 + iz * gap);
+    studs.setMatrixAt(k++, m4);
+  }
+  studs.receiveShadow = true;
+  scene.add(studs);
+}
+// Jarak titik ke rel (biar pohon dll tidak menabrak rel)
+function distToTrack(x, z) {
+  let best = 1e9;
+  for (let i = 0; i < spaced.length; i += 4) {
+    const dx = spaced[i].x - x, dz = spaced[i].z - z;
+    const d = dx * dx + dz * dz;
+    if (d < best) best = d;
+  }
+  return Math.sqrt(best);
+}
+// Bukit balok
+for (let i = 0; i < 9; i++) {
+  const a = rand() * Math.PI * 2, r = 105 + rand() * 55;
+  const x = Math.cos(a) * r, z = Math.sin(a) * r;
+  const w = 26 + rand() * 26, h = 4 + rand() * 6;
+  const hill = box(w, h, w * (0.7 + rand() * 0.6), 0x4da85e, x, h / 2, z);
+  hill.rotation.y = rand() * Math.PI;
+  scene.add(hill);
+}
+// Danau biru
+{
+  const pond = box(46, 0.6, 32, 0x3aa7ff, 42, 0.3, 44, false);
+  pond.receiveShadow = true; scene.add(pond);
+  const pond2 = box(30, 0.6, 22, 0x3aa7ff, -52, 0.3, 72, false);
+  pond2.receiveShadow = true; scene.add(pond2);
+}
+// Pohon balok warna-warni
+const leafColors = [0x2fae4e, 0x37c978, 0xff7fb0, 0xb06bff, 0xffb347, 0x2fae4e];
+function makeTree(x, z, s = 1) {
+  const g = new THREE.Group();
+  const trunk = box(1.2 * s, 3.4 * s, 1.2 * s, 0x8a5a2b, 0, 1.7 * s, 0);
+  g.add(trunk);
+  const leaf = leafColors[Math.floor(rand() * leafColors.length)];
+  g.add(box(3.6 * s, 2.4 * s, 3.6 * s, leaf, 0, 4.4 * s, 0));
+  g.add(box(2.4 * s, 1.8 * s, 2.4 * s, leaf, 0, 6.2 * s, 0));
+  g.position.set(x, 0, z);
+  g.rotation.y = rand() * Math.PI;
+  return g;
+}
+for (let i = 0; i < 46; i++) {
+  const a = rand() * Math.PI * 2, r = 20 + rand() * 150;
+  const x = Math.cos(a) * r, z = Math.sin(a) * r;
+  if (distToTrack(x, z) < 9) continue;
+  if (Math.abs(x - 42) < 26 && Math.abs(z - 44) < 20) continue;
+  scene.add(makeTree(x, z, 0.8 + rand() * 0.9));
+}
+// Jamur raksasa
+function makeMushroom(x, z, s = 1) {
+  const g = new THREE.Group();
+  g.add(cyl(1.1 * s, 1.5 * s, 3 * s, 0xfff6e0, 0, 1.5 * s, 0));
+  const cap = new THREE.Mesh(new THREE.SphereGeometry(2.6 * s, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2), lambert(0xff4757));
+  cap.position.y = 3 * s; cap.scale.y = 0.75; cap.castShadow = true;
+  g.add(cap);
+  for (let i = 0; i < 5; i++) {
+    const dot = new THREE.Mesh(new THREE.SphereGeometry(0.32 * s, 8, 6), lambert(0xffffff));
+    const a = rand() * Math.PI * 2, rr = 1.4 * s;
+    dot.position.set(Math.cos(a) * rr, 3.6 * s + rand() * 0.9 * s, Math.sin(a) * rr);
+    g.add(dot);
+  }
+  g.position.set(x, 0, z);
+  return g;
+}
+for (let i = 0; i < 10; i++) {
+  const a = rand() * Math.PI * 2, r = 25 + rand() * 120;
+  const x = Math.cos(a) * r, z = Math.sin(a) * r;
+  if (distToTrack(x, z) < 8) continue;
+  scene.add(makeMushroom(x, z, 0.9 + rand() * 1.1));
+}
+// Bunga-bunga kecil
+{
+  const petalColors = [0xff6b9d, 0xffd93d, 0xff8c42, 0xc77dff, 0xffffff];
+  for (let i = 0; i < 90; i++) {
+    const a = rand() * Math.PI * 2, r = 12 + rand() * 150;
+    const x = Math.cos(a) * r, z = Math.sin(a) * r;
+    if (distToTrack(x, z) < 4) continue;
+    const f = new THREE.Group();
+    f.add(box(0.12, 0.9, 0.12, 0x2fae4e, 0, 0.45, 0, false));
+    f.add(box(0.7, 0.5, 0.7, petalColors[i % petalColors.length], 0, 1.05, 0, false));
+    f.position.set(x, 0, z);
+    scene.add(f);
+  }
+}
+// Istana balok
+{
+  const castle = new THREE.Group();
+  const wall = 0xcfd8dc, roof = 0xff5f6d;
+  castle.add(box(20, 12, 10, wall, 0, 6, 0));
+  castle.add(box(22, 1.5, 12, 0x9aa5ab, 0, 12.5, 0));
+  for (const [tx, tz] of [[-11, -5], [11, -5], [-11, 5], [11, 5]]) {
+    castle.add(box(5, 22, 5, wall, tx, 11, tz));
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(4.2, 7, 4), lambert(roof));
+    cone.position.set(tx, 25.5, tz); cone.rotation.y = Math.PI / 4; cone.castShadow = true;
+    castle.add(cone);
+    const pole = cyl(0.12, 0.12, 3, 0x8a5a2b, tx, 30.5, tz, 6);
+    castle.add(pole);
+    castle.add(box(1.8, 1.1, 0.08, 0xffe14d, tx + 0.95, 31, tz, false));
+  }
+  for (let i = -2; i <= 2; i++) castle.add(box(1.6, 2.2, 0.3, 0xffe14d, i * 3.4, 8, 5.05, false));
+  castle.position.set(-118, 0, -58);
+  castle.rotation.y = 0.7;
+  scene.add(castle);
+}
+// Pulau melayang
+const islands = [];
+for (let i = 0; i < 6; i++) {
+  const g = new THREE.Group();
+  const s = 5 + rand() * 4;
+  g.add(box(s * 2, 1.6, s * 2, 0x58b368, 0, 0, 0));
+  const under = new THREE.Mesh(new THREE.ConeGeometry(s * 1.3, s * 1.6, 4), lambert(0x8a5a2b));
+  under.position.y = -s * 0.8 - 0.8; under.rotation.x = Math.PI; under.rotation.y = Math.PI / 4;
+  under.castShadow = true;
+  g.add(under);
+  if (rand() > 0.4) { const t = makeTree(1.5, 0.5, 0.7); t.position.y = 0.8; g.add(t); }
+  else {
+    const cr = new THREE.Mesh(new THREE.OctahedronGeometry(1.4), new THREE.MeshStandardMaterial({ color: 0x7ee7ff, emissive: 0x2fb9ff, emissiveIntensity: 0.7, roughness: 0.2 }));
+    cr.position.set(0, 2.6, 0); g.add(cr); g.userData.crystal = cr;
+  }
+  const a = (i / 6) * Math.PI * 2 + rand() * 0.5;
+  const r = 95 + rand() * 45;
+  g.position.set(Math.cos(a) * r, 20 + rand() * 16, Math.sin(a) * r);
+  g.userData.baseY = g.position.y; g.userData.phase = rand() * Math.PI * 2;
+  scene.add(g); islands.push(g);
+}
+// Pelangi di atas turunan
+let rainbowT = 0.30, rainbowPos = new THREE.Vector3();
+{
+  const rt = curve.getPointAt(rainbowT);
+  const tan = curve.getTangentAt(rainbowT);
+  rainbowPos.copy(rt);
+  const yaw = Math.atan2(tan.x, tan.z);
+  const cols = [0xff3b30, 0xff9500, 0xffd60a, 0x34c759, 0x0a84ff, 0xbf5af2];
+  for (let i = 0; i < 6; i++) {
+    const arc = new THREE.Mesh(new THREE.TorusGeometry(13 + i * 1.6, 0.75, 8, 48, Math.PI), lambert(cols[i]));
+    arc.position.copy(rt); arc.position.y -= 1;
+    arc.rotation.y = yaw;
+    scene.add(arc);
+  }
+  scene.add(box(5, 3, 4, 0xffffff, rt.x - Math.cos(yaw) * 15, 0.5, rt.z + Math.sin(yaw) * 15, false));
+  scene.add(box(5, 3, 4, 0xffffff, rt.x + Math.cos(yaw) * 15, 0.5, rt.z - Math.sin(yaw) * 15, false));
+}
+// Awan balok (bergerak)
+const clouds = [];
+for (let i = 0; i < 8; i++) {
+  const g = new THREE.Group();
+  const n = 3 + Math.floor(rand() * 3);
+  for (let j = 0; j < n; j++) g.add(box(4 + rand() * 4, 2.2, 3.5, 0xffffff, j * 3.4 - n * 1.7, rand() * 1.2, rand() * 2 - 1, false));
+  g.position.set(-180 + rand() * 360, 34 + rand() * 26, -180 + rand() * 360);
+  g.userData.speed = 0.8 + rand() * 1.2;
+  scene.add(g); clouds.push(g);
+}
+// Balon udara
+const balloons = [];
+for (let i = 0; i < 3; i++) {
+  const g = new THREE.Group();
+  const col = [0xff7fb0, 0xffd93d, 0x7ee7ff][i];
+  const env = new THREE.Mesh(new THREE.SphereGeometry(3.2, 16, 12), lambert(col));
+  env.scale.y = 1.15; env.position.y = 2; env.castShadow = true;
+  g.add(env);
+  g.add(box(1.8, 1.5, 1.8, 0x8a5a2b, 0, -2.2, 0));
+  g.userData = { angle: rand() * Math.PI * 2, radius: 90 + i * 22, height: 26 + i * 7, speed: 0.02 + rand() * 0.015 };
+  scene.add(g); balloons.push(g);
+}
+// Kristal melayang dekat rel
+const crystals = [];
+for (let i = 0; i < 8; i++) {
+  const t = (i + 0.5) / 8;
+  const idx = Math.min(TRACK_SEGMENTS, Math.round(t * TRACK_SEGMENTS));
+  const p = curve.getPointAt(t);
+  const side = i % 2 === 0 ? 1 : -1;
+  const pos = p.clone().addScaledVector(frames.binormals[idx], side * 5).addScaledVector(frames.normals[idx], 1.5);
+  const cr = new THREE.Mesh(new THREE.OctahedronGeometry(1.1), new THREE.MeshStandardMaterial({ color: [0x7ee7ff, 0xff9ff3, 0xffe14d][i % 3], emissive: 0x4488ff, emissiveIntensity: 0.5, roughness: 0.2 }));
+  cr.position.copy(pos);
+  scene.add(cr); crystals.push(cr);
+}
+// Matahari balok
+{
+  const sunBall = new THREE.Mesh(new THREE.SphereGeometry(9, 18, 14), new THREE.MeshBasicMaterial({ color: 0xffe14d, fog: false }));
+  sunBall.position.set(-150, 110, -220);
+  scene.add(sunBall);
+}
+// Stasiun
+{
+  const p0 = curve.getPointAt(0);
+  const tan0 = curve.getTangentAt(0);
+  const n0 = frames.normals[0], b0 = frames.binormals[0];
+  const plat = new THREE.Group();
+  const center = p0.clone().addScaledVector(b0, 3.4).addScaledVector(n0, -0.6);
+  plat.add(box(16, 1, 7, 0x9aa5ab, 0, -0.5, 0));
+  plat.add(box(16, 0.3, 7, 0xffe14d, 0, 0.15, 0, false));
+  for (const [px, pz] of [[-7, -3], [7, -3], [-7, 3], [7, 3]]) plat.add(box(0.5, 4.5, 0.5, 0x8a5a2b, px, 2.2, pz));
+  plat.add(box(17, 0.5, 8, 0xff5f6d, 0, 4.7, 0));
+  const sign = new THREE.Mesh(new THREE.BoxGeometry(10, 2.4, 0.3), new THREE.MeshLambertMaterial({ map: signTexture('STASIUN FANTASI') }));
+  sign.position.set(0, 3.4, 3.9); sign.castShadow = true;
+  plat.add(sign);
+  plat.position.copy(center);
+  plat.position.y = p0.y - 0.4;
+  plat.lookAt(center.x + tan0.x, plat.position.y, center.z + tan0.z);
+  scene.add(plat);
 }
 
+// ---------- Kereta (kamera POV) + partikel angin ----------
+const cartFront = new THREE.Group();
+{
+  const panel = box(1.7, 0.45, 0.18, 0xe23b3b, 0, -0.62, -1.15, false);
+  cartFront.add(panel);
+  const bar = cyl(0.06, 0.06, 1.5, 0xdfe6ea, 0, -0.38, -1.05, 8);
+  bar.rotation.z = Math.PI / 2;
+  cartFront.add(bar);
+  const sideL = box(0.12, 0.3, 0.9, 0xe23b3b, -0.85, -0.5, -0.7, false);
+  const sideR = box(0.12, 0.3, 0.9, 0xe23b3b, 0.85, -0.5, -0.7, false);
+  cartFront.add(sideL, sideR);
+  camera.add(cartFront);
+}
+// Partikel angin (anak kamera)
+let windPts, windPos;
+{
+  const N = 220;
+  windPos = new Float32Array(N * 3);
+  for (let i = 0; i < N; i++) {
+    windPos[i * 3] = (Math.random() - 0.5) * 9;
+    windPos[i * 3 + 1] = (Math.random() - 0.5) * 5;
+    windPos[i * 3 + 2] = -0.5 - Math.random() * 8;
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(windPos, 3));
+  windPts = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xffffff, size: 0.09, transparent: true, opacity: 0 }));
+  camera.add(windPts);
+}
+
+// ---------- Suara (WebAudio, dibuat saat klik) ----------
+let audioCtx = null, masterGain = null, windGain = null, windFilter = null, soundOn = true;
+function initAudio() {
+  if (audioCtx) return;
+  audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  masterGain = audioCtx.createGain(); masterGain.gain.value = 0.9; masterGain.connect(audioCtx.destination);
+  const len = audioCtx.sampleRate * 2;
+  const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+  const data = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+  const src = audioCtx.createBufferSource(); src.buffer = buf; src.loop = true;
+  windFilter = audioCtx.createBiquadFilter(); windFilter.type = 'lowpass'; windFilter.frequency.value = 500;
+  windGain = audioCtx.createGain(); windGain.gain.value = 0;
+  src.connect(windFilter); windFilter.connect(windGain); windGain.connect(masterGain);
+  src.start();
+}
+function note(freq, delay, dur = 0.22, vol = 0.25) {
+  if (!audioCtx || !soundOn) return;
+  const t = audioCtx.currentTime + delay;
+  const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+  o.type = 'sine'; o.frequency.value = freq;
+  g.gain.setValueAtTime(0, t);
+  g.gain.linearRampToValueAtTime(vol, t + 0.02);
+  g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  o.connect(g); g.connect(masterGain);
+  o.start(t); o.stop(t + dur + 0.05);
+}
+function jingle() { [523, 659, 784, 1047].forEach((f, i) => note(f, i * 0.13)); }
+function wheeSound() { [660, 880, 1174].forEach((f, i) => note(f, i * 0.09, 0.18, 0.2)); }
+
+// ---------- Status game ----------
+let state = 'menu'; // menu | riding | paused
+let s = 0;          // jarak di rel
+let speed = 0;      // m/detik
+let lap = 1;
+let roll = 0;
+let yawOff = 0, pitchOff = 0;
+let dragging = false, lastX = 0, lastY = 0;
+let msgTimer = null, lastMsgAt = 0, lastWheeAt = 0;
+let rainbowHit = false, castleHit = false;
+
+const $ = (id) => document.getElementById(id);
+const msgEl = $('message');
+function showMessage(text, ms = 2600) {
+  msgEl.textContent = text;
+  msgEl.classList.add('show');
+  clearTimeout(msgTimer);
+  msgTimer = setTimeout(() => msgEl.classList.remove('show'), ms);
+}
+function showMessageThrottled(text, key, cooldownMs = 5000) {
+  const now = performance.now();
+  if (now - lastMsgAt < cooldownMs) return;
+  lastMsgAt = now;
+  showMessage(text);
+}
+
+// ---------- Kontrol ----------
+$('startBtn').addEventListener('click', () => {
+  initAudio();
+  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+  $('overlay').style.display = 'none';
+  state = 'riding';
+  s = 0; speed = 5; lap = 1; rainbowHit = false; castleHit = false;
+  jingle();
+  showMessage('Ayo berangkat!');
+});
+function togglePause() {
+  if (state === 'riding') { state = 'paused'; $('pauseBtn').textContent = 'Lanjut'; showMessage('Jeda dulu ya'); }
+  else if (state === 'paused') { state = 'riding'; $('pauseBtn').textContent = 'Jeda'; }
+}
+$('pauseBtn').addEventListener('click', togglePause);
+$('restartBtn').addEventListener('click', () => {
+  s = 0; speed = 5; lap = 1; rainbowHit = false; castleHit = false;
+  if (state === 'paused') { state = 'riding'; $('pauseBtn').textContent = 'Jeda'; }
+  if (state === 'menu') { $('overlay').style.display = 'none'; state = 'riding'; initAudio(); jingle(); }
+  showMessage('Ulang dari stasiun!');
+});
+$('soundBtn').addEventListener('click', () => {
+  soundOn = !soundOn;
+  $('soundBtn').textContent = soundOn ? '🔊' : '🔇';
+  if (masterGain) masterGain.gain.value = soundOn ? 0.9 : 0;
+});
+window.addEventListener('keydown', (e) => {
+  if (e.code === 'Space') { e.preventDefault(); if (state !== 'menu') togglePause(); }
+  if (e.code === 'KeyM') $('soundBtn').click();
+});
+// Lihat-lihat dengan seret
+function onDown(x, y) { dragging = true; lastX = x; lastY = y; }
+function onMove(x, y) {
+  if (!dragging) return;
+  yawOff -= (x - lastX) * 0.004;
+  pitchOff += (y - lastY) * 0.003;
+  yawOff = Math.max(-0.7, Math.min(0.7, yawOff));
+  pitchOff = Math.max(-0.35, Math.min(0.35, pitchOff));
+  lastX = x; lastY = y;
+}
+function onUp() { dragging = false; }
+canvas.addEventListener('mousedown', (e) => onDown(e.clientX, e.clientY));
+window.addEventListener('mousemove', (e) => onMove(e.clientX, e.clientY));
+window.addEventListener('mouseup', onUp);
+canvas.addEventListener('touchstart', (e) => onDown(e.touches[0].clientX, e.touches[0].clientY), { passive: true });
+window.addEventListener('touchmove', (e) => onMove(e.touches[0].clientX, e.touches[0].clientY), { passive: true });
+window.addEventListener('touchend', onUp);
 window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight);
 });
 
-loop();
-toast('Selamat datang di PlayTemplate! WASD untuk bergerak, Spasi untuk lompat.', 3500);
+// ---------- Animasi ----------
+const clock = new THREE.Clock();
+const camPos = new THREE.Vector3(), camTarget = new THREE.Vector3();
+const rainbowS = rainbowT * trackLength;
+let menuAngle = 0;
+
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), 0.05);
+  const t = clock.elapsedTime;
+
+  // Dunia bergerak
+  for (const c of clouds) {
+    c.position.x += c.userData.speed * dt;
+    if (c.position.x > 200) c.position.x = -200;
+  }
+  for (const b of balloons) {
+    b.userData.angle += b.userData.speed * dt;
+    b.position.set(Math.cos(b.userData.angle) * b.userData.radius, b.userData.height + Math.sin(t * 0.4 + b.userData.angle) * 1.5, Math.sin(b.userData.angle) * b.userData.radius);
+  }
+  for (const isl of islands) {
+    isl.position.y = isl.userData.baseY + Math.sin(t * 0.5 + isl.userData.phase) * 1.2;
+    isl.rotation.y += dt * 0.05;
+    if (isl.userData.crystal) isl.userData.crystal.rotation.y += dt;
+  }
+  for (const cr of crystals) { cr.rotation.y += dt * 0.8; cr.position.y += Math.sin(t * 1.5 + cr.position.x) * 0.002; }
+
+  if (state === 'menu') {
+    menuAngle += dt * 0.12;
+    const p0 = curve.getPointAt(0);
+    camera.position.set(p0.x + Math.cos(menuAngle) * 22, p0.y + 9, p0.z + Math.sin(menuAngle) * 22);
+    camera.lookAt(p0.x, p0.y + 2, p0.z);
+    cartFront.visible = false;
+    windPts.material.opacity = 0;
+    if (windGain) windGain.gain.value = 0;
+  } else {
+    cartFront.visible = true;
+    if (state === 'riding') {
+      // Fisika sederhana: cepat saat turun, lambat saat naik
+      const u = (s / trackLength) % 1;
+      const tan = curve.getTangentAt(u);
+      speed += (-tan.y * 16) * dt;
+      speed += (8 - speed) * 0.06 * dt;
+      speed = Math.max(4.5, Math.min(24, speed));
+      s += speed * dt;
+      if (s >= trackLength) { s -= trackLength; lap++; showMessage('Satu putaran selesai! Lagi yuk!'); rainbowHit = false; castleHit = false; }
+      // Miring saat belok
+      const tanAhead = curve.getTangentAt(((s + 6) / trackLength) % 1);
+      const turn = Math.atan2(tanAhead.x * tan.z - tanAhead.z * tan.x, tanAhead.x * tan.x + tanAhead.z * tan.z);
+      const targetRoll = THREE.MathUtils.clamp(-turn * speed * 0.55, -0.32, 0.32);
+      roll += (targetRoll - roll) * Math.min(1, dt * 4);
+      yawOff *= (1 - dt * 0.4); pitchOff *= (1 - dt * 0.4);
+      // Pesan seru
+      if (tan.y < -0.22 && speed > 14) {
+        if (performance.now() - lastWheeAt > 6000) { lastWheeAt = performance.now(); showMessage('Wheeee! Turun!'); wheeSound(); }
+      } else if (tan.y > 0.28) {
+        showMessageThrottled('Naik tinggi! Lihat awan!', 'climb', 7000);
+      }
+      if (!rainbowHit && Math.abs(s - rainbowS) < 8) { rainbowHit = true; showMessage('Pelangi! Cantik ya!'); jingle(); }
+      const castleD = Math.hypot(camera.position.x + 118, camera.position.z + 58);
+      if (!castleHit && castleD < 45) { castleHit = true; showMessageThrottled('Ada istana!', 'castle', 1000); }
+      // HUD
+      $('speed').textContent = Math.round(speed * 3.6);
+      $('lap').textContent = lap;
+      $('progressBar').style.width = ((s / trackLength) * 100).toFixed(1) + '%';
+    }
+    // Posisi kamera di atas rel, menghadap arah jalan
+    const u2 = (s / trackLength) % 1;
+    const idx = Math.min(TRACK_SEGMENTS, Math.round(u2 * TRACK_SEGMENTS));
+    const p = curve.getPointAt(u2);
+    const tan2 = curve.getTangentAt(u2);
+    camPos.copy(p).addScaledVector(frames.normals[idx], 1.35);
+    camTarget.copy(p).addScaledVector(tan2, 9).addScaledVector(frames.normals[idx], 0.6);
+    camera.position.copy(camPos);
+    camera.lookAt(camTarget);
+    camera.rotateY(yawOff);
+    camera.rotateX(pitchOff);
+    camera.rotateZ(roll);
+    // Angin
+    const windStrength = state === 'riding' ? speed / 24 : 0;
+    windPts.material.opacity = windStrength * 0.7;
+    if (state === 'riding') {
+      const arr = windPos;
+      for (let i = 0; i < arr.length; i += 3) {
+        arr[i + 2] += speed * dt * 1.6;
+        if (arr[i + 2] > -0.3) { arr[i + 2] = -8.5; arr[i] = (Math.random() - 0.5) * 9; arr[i + 1] = (Math.random() - 0.5) * 5; }
+      }
+      windPts.geometry.attributes.position.needsUpdate = true;
+    }
+    if (windGain && windFilter) {
+      windGain.gain.value = state === 'riding' && soundOn ? windStrength * 0.22 : 0;
+      windFilter.frequency.value = 350 + speed * 45;
+    }
+  }
+
+  renderer.render(scene, camera);
+}
+document.getElementById('loading').style.display = 'none';
+animate();
 </script>
 </body>
 </html>
