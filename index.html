@@ -370,12 +370,31 @@ function orientFrame(obj, f) {
 // --- Gua Kristal (u 0.13-0.28): terowongan batu + stalaktit + kristal menyala ---
 {
   const caveCurve = subCurve(0.13, 0.28);
-  const caveTex = rockTex.clone();
-  caveTex.repeat.set(6, 3);
-  caveTex.needsUpdate = true;
+  // Tekstur gua sendiri: kontras tinggi (bintik gelap + terang, banyak)
+  // supaya dindingnya kebaca sebagai batu, bukan panel polos
+  const caveTex = (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 128;
+    const g = c.getContext('2d');
+    g.fillStyle = '#8a7a66'; g.fillRect(0, 0, 128, 128);
+    for (let i = 0; i < 900; i++) {
+      g.globalAlpha = 0.6 + rand() * 0.3;
+      g.fillStyle = rand() > 0.5 ? '#5a4a3a' : '#c8b8a0';
+      const s = 3 + rand() * 14;
+      g.fillRect(rand() * 128, rand() * 128, s, s);
+    }
+    g.globalAlpha = 0.8; g.strokeStyle = '#4a3a2a'; g.lineWidth = 2;
+    for (let i = 0; i < 12; i++) {
+      const y = rand() * 128;
+      g.beginPath(); g.moveTo(0, y); g.lineTo(128, y + (rand() - 0.5) * 12); g.stroke();
+    }
+    const t = new THREE.CanvasTexture(c);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(10, 5);
+    return t;
+  })();
   const caveTube = new THREE.Mesh(
     new THREE.TubeGeometry(caveCurve, 120, 5.6, 12, false),
-    new THREE.MeshLambertMaterial({ map: caveTex, color: 0xc0b8b0, side: THREE.DoubleSide, flatShading: true })
+    new THREE.MeshLambertMaterial({ map: caveTex, color: 0xd8d2c8, side: THREE.DoubleSide, flatShading: true })
   );
   caveTube.receiveShadow = true;
   scene.add(caveTube);
@@ -458,15 +477,17 @@ function orientFrame(obj, f) {
     snow.position.set(f.p.x, f.p.y + 10 + 22, f.p.z);
     scene.add(snow);
   }
-  // Stalaktit (menggantung dari atas, DI PINGGIR supaya tidak menabrak kamera) & stalagmit
+  // Stalaktit: setengah menggantung DI ATAS rel (ujung di bin +3.5, 2 m di atas
+  // kamera) supaya terlihat dari depan tanpa menabrak kamera; setengah di pinggir
   const stalMat = lambert(0x9a8a9a);
   for (let i = 0; i < 24; i++) {
     const u = 0.14 + rand() * 0.13;
     const f = frameAt(u);
-    const len = 1.5 + rand() * 1.5;
+    const over = i % 2 === 0;
+    const len = over ? 1.5 + rand() * 0.4 : 1.5 + rand() * 1.5;
     const st = new THREE.Mesh(new THREE.ConeGeometry(0.55 + rand() * 0.3, len, 7), stalMat);
-    const side = rand() > 0.5 ? 1 : -1;
-    st.position.copy(f.p).addScaledVector(f.bin, 5.4 - len / 2).addScaledVector(f.nor, side * (2.5 + rand() * 2));
+    const norOff = over ? (rand() - 0.5) * 2 : (rand() > 0.5 ? 1 : -1) * (2.5 + rand() * 2);
+    st.position.copy(f.p).addScaledVector(f.bin, 5.4 - len / 2).addScaledVector(f.nor, norOff);
     orientFrame(st, f);
     st.rotateX(Math.PI); // ujung ke bawah
     scene.add(st);
@@ -498,8 +519,21 @@ const caveCrystals = [];
     scene.add(cr);
     caveCrystals.push(cr);
   }
-  // Lampu gua biar kristalnya berkilau (4 lampu di sepanjang gua)
-  for (const [u, col, inten] of [[0.15, 0xffe14d, 30], [0.18, 0x66d9ff, 45], [0.235, 0xff9ff3, 35], [0.27, 0x66d9ff, 30]]) {
+  // Kristal di langit-langit & lantai gua (di jalur pandangan depan, bukan di pinggir)
+  for (let i = 0; i < 16; i++) {
+    const u = 0.14 + rand() * 0.13;
+    const f = frameAt(u);
+    const cr = new THREE.Mesh(new THREE.OctahedronGeometry(0.5 + rand() * 0.5), caveCrystalMats[i % 3]);
+    const onCeil = i % 2 === 0;
+    cr.position.copy(f.p)
+      .addScaledVector(f.bin, onCeil ? 4.5 + rand() * 0.5 : -(4.5 + rand() * 0.5))
+      .addScaledVector(f.nor, (rand() - 0.5) * 3);
+    cr.rotation.set(rand() * 3, rand() * 3, 0);
+    scene.add(cr);
+    caveCrystals.push(cr);
+  }
+  // Lampu gua biar kristalnya berkilau (6 lampu di sepanjang gua)
+  for (const [u, col, inten] of [[0.15, 0xffe14d, 30], [0.16, 0xffffff, 30], [0.18, 0x66d9ff, 45], [0.235, 0xff9ff3, 35], [0.26, 0xffffff, 30], [0.27, 0x66d9ff, 30]]) {
     const f = frameAt(u);
     const pl = new THREE.PointLight(col, inten, 45, 2);
     pl.position.copy(f.p).addScaledVector(f.bin, 2);
@@ -571,16 +605,16 @@ const fishes = [];
     sunDisc.lookAt(sf.p);
     scene.add(sunDisc);
     // Halo (cahaya di sekeliling matahari)
-    const halo = new THREE.Mesh(new THREE.CircleGeometry(14, 24), new THREE.MeshBasicMaterial({ color: 0xffd23d, transparent: true, opacity: 0.25, side: THREE.DoubleSide, depthWrite: false, fog: false }));
+    const halo = new THREE.Mesh(new THREE.CircleGeometry(18, 24), new THREE.MeshBasicMaterial({ color: 0xffd23d, transparent: true, opacity: 0.4, side: THREE.DoubleSide, depthWrite: false, fog: false }));
     halo.position.copy(sunDisc.position);
     halo.lookAt(sf.p);
     scene.add(halo);
   }
-  // Sinar matahari menembus air (pita cahaya kuning tipis di sepanjang terowongan)
-  for (let i = 0; i < 12; i++) {
-    const u = 0.53 + (0.26 * i) / 11;
+  // Sinar matahari menembus air (berkas kuning tipis, bukan pita lebar)
+  for (let i = 0; i < 8; i++) {
+    const u = 0.53 + (0.26 * i) / 7;
     const f = frameAt(u);
-    const shaft = new THREE.Mesh(new THREE.PlaneGeometry(3, 26), new THREE.MeshBasicMaterial({ color: 0xffd23d, transparent: true, opacity: 0.25, side: THREE.DoubleSide, depthWrite: false, fog: false }));
+    const shaft = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 26), new THREE.MeshBasicMaterial({ color: 0xffc800, transparent: true, opacity: 0.35, side: THREE.DoubleSide, depthWrite: false, fog: false }));
     shaft.position.copy(f.p);
     shaft.position.y = 13;
     shaft.rotation.y = Math.atan2(f.tan.x, f.tan.z);
@@ -747,23 +781,36 @@ function onHill(x, z) {
   for (const h of hillSpots) if (Math.hypot(x - h.x, z - h.z) < h.r) return true;
   return false;
 }
-// Danau biru (rata dengan tanah + tepi pasir, bukan papan biru terangkat)
+// Danau biru (bentuk tidak beraturan seperti danau asli, rata dengan tanah + tepi pasir)
+function lakeBlob(rx, rz) {
+  const shape = new THREE.Shape();
+  const n = 10;
+  for (let i = 0; i <= n; i++) {
+    const a = (i / n) * Math.PI * 2;
+    const r = 0.75 + rand() * 0.5;
+    const x = Math.cos(a) * rx * r, y = Math.sin(a) * rz * r;
+    if (i === 0) shape.moveTo(x, y); else shape.lineTo(x, y);
+  }
+  return shape;
+}
 {
   const rimMat = lambert(0xe8d8a0);
   const waterMat = new THREE.MeshLambertMaterial({ color: 0x4aa8ff, transparent: true, opacity: 0.85 });
-  const rim = new THREE.Mesh(new THREE.BoxGeometry(50, 0.25, 36), rimMat);
-  rim.position.set(42, 0.0, 44); rim.rotation.y = 0.25; rim.receiveShadow = true; scene.add(rim);
-  const pond = new THREE.Mesh(new THREE.BoxGeometry(46, 0.3, 32), waterMat);
-  pond.position.set(42, 0.05, 44); pond.rotation.y = 0.25; pond.receiveShadow = true; scene.add(pond);
-  // Teluk bundar di sudut danau (biar bentuknya tidak persegi sempurna)
+  const shape1 = lakeBlob(23, 16);
+  const rim = new THREE.Mesh(new THREE.ShapeGeometry(shape1), rimMat);
+  rim.rotation.x = -Math.PI / 2; rim.position.set(42, 0.0, 44); rim.scale.set(1.15, 1.15, 1); rim.receiveShadow = true; scene.add(rim);
+  const pond = new THREE.Mesh(new THREE.ShapeGeometry(shape1), waterMat);
+  pond.rotation.x = -Math.PI / 2; pond.position.set(42, 0.05, 44); pond.receiveShadow = true; scene.add(pond);
+  // Teluk bundar di sudut danau
   const rim3 = new THREE.Mesh(new THREE.CylinderGeometry(11, 11, 0.25, 16), rimMat);
   rim3.position.set(60, 0.0, 58); rim3.receiveShadow = true; scene.add(rim3);
   const pond3 = new THREE.Mesh(new THREE.CylinderGeometry(9, 9, 0.3, 16), waterMat);
   pond3.position.set(60, 0.05, 58); pond3.receiveShadow = true; scene.add(pond3);
-  const rim2 = new THREE.Mesh(new THREE.BoxGeometry(34, 0.25, 26), rimMat);
-  rim2.position.set(-52, 0.0, 72); rim2.rotation.y = 0.4; rim2.receiveShadow = true; scene.add(rim2);
-  const pond2 = new THREE.Mesh(new THREE.BoxGeometry(30, 0.3, 22), waterMat);
-  pond2.position.set(-52, 0.05, 72); pond2.rotation.y = 0.4; pond2.receiveShadow = true; scene.add(pond2);
+  const shape2 = lakeBlob(15, 11);
+  const rim2 = new THREE.Mesh(new THREE.ShapeGeometry(shape2), rimMat);
+  rim2.rotation.x = -Math.PI / 2; rim2.position.set(-52, 0.0, 72); rim2.scale.set(1.15, 1.15, 1); rim2.receiveShadow = true; scene.add(rim2);
+  const pond2 = new THREE.Mesh(new THREE.ShapeGeometry(shape2), waterMat);
+  pond2.rotation.x = -Math.PI / 2; pond2.position.set(-52, 0.05, 72); pond2.receiveShadow = true; scene.add(pond2);
 }
 // Pohon balok warna-warni
 const leafColors = [0x2fae4e, 0x37c978, 0xff7fb0, 0xb06bff, 0xffb347, 0x2fae4e];
@@ -863,7 +910,7 @@ let rainbowT = 0.30, rainbowPos = new THREE.Vector3();
   const cols = [0xff3b30, 0xff9500, 0xffd60a, 0x34c759, 0x0a84ff, 0xbf5af2];
   for (let i = 0; i < 6; i++) {
     const arc = new THREE.Mesh(new THREE.TorusGeometry(13 + i * 1.6, 0.75, 8, 48, Math.PI), lambert(cols[i]));
-    arc.position.copy(rt); arc.position.y -= 1;
+    arc.position.copy(rt); arc.position.y = 0; // kaki pelangi berpijak di tanah
     arc.rotation.y = yaw;
     scene.add(arc);
   }
@@ -1200,6 +1247,9 @@ function animate() {
     if (f.userData.u > 0.82) f.userData.u = 0.50;
     const fr = frameAt(f.userData.u);
     f.position.copy(fr.p).addScaledVector(fr.nor, f.userData.lat).addScaledVector(fr.bin, f.userData.vert + Math.sin(t * 1.3 + f.userData.phase) * 0.4);
+    // Ikan tidak boleh keluar dari kotak laut (kalau tidak, ia melayang di atas darat)
+    f.position.x = Math.min(Math.max(f.position.x, -185), -6.5);
+    f.position.z = Math.min(Math.max(f.position.z, -185), 23.5);
     // Ikan berenang MENYILANG rel (bukan searah rel) supaya dari kereta
     // terlihat profil sampingnya, bukan cuma cakram dari depan/belakang.
     _tmpV.copy(f.position).addScaledVector(fr.nor, -Math.sign(f.userData.lat));
