@@ -164,17 +164,17 @@ function rockTexture() {
   const g = c.getContext('2d');
   g.fillStyle = '#9a8a76'; g.fillRect(0, 0, 128, 128);
   const cols = ['#7a6f62', '#b5a894', '#6e6258', '#a89a86', '#5d5266'];
-  for (let i = 0; i < 500; i++) {
+  for (let i = 0; i < 350; i++) {
     g.fillStyle = cols[Math.floor(rand() * cols.length)];
-    g.globalAlpha = 0.2 + rand() * 0.35;
-    const s = 2 + rand() * 9;
+    g.globalAlpha = 0.35 + rand() * 0.35;
+    const s = 6 + rand() * 18;
     g.fillRect(rand() * 128, rand() * 128, s, s);
   }
   // Garis strata (lapisan batu)
-  g.globalAlpha = 0.35;
-  for (let i = 0; i < 6; i++) {
+  g.globalAlpha = 0.4;
+  for (let i = 0; i < 8; i++) {
     g.fillStyle = i % 2 ? '#5d5266' : '#b5a894';
-    g.fillRect(0, rand() * 128, 128, 2 + rand() * 3);
+    g.fillRect(0, rand() * 128, 128, 2 + rand() * 4);
   }
   const t = new THREE.CanvasTexture(c);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
@@ -372,7 +372,7 @@ function orientFrame(obj, f) {
   const caveCurve = subCurve(0.13, 0.28);
   const caveTube = new THREE.Mesh(
     new THREE.TubeGeometry(caveCurve, 120, 5.6, 12, false),
-    new THREE.MeshLambertMaterial({ color: 0x5d5266, side: THREE.DoubleSide, flatShading: true })
+    new THREE.MeshLambertMaterial({ map: rockTex, color: 0xa89a9a, side: THREE.DoubleSide, flatShading: true })
   );
   caveTube.receiveShadow = true;
   scene.add(caveTube);
@@ -455,22 +455,22 @@ function orientFrame(obj, f) {
     snow.position.set(f.p.x, f.p.y + 10 + 22, f.p.z);
     scene.add(snow);
   }
-  // Stalaktit (menggantung dari atas) & stalagmit (di pinggir, jauh dari rel)
-  const stalMat = lambert(0x7a6f87);
-  for (let i = 0; i < 16; i++) {
+  // Stalaktit (menggantung dari atas, panjang biar masuk ke pandangan) & stalagmit
+  const stalMat = lambert(0x9a8a9a);
+  for (let i = 0; i < 24; i++) {
     const u = 0.14 + rand() * 0.13;
     const f = frameAt(u);
-    const len = 1.2 + rand() * 1.8;
+    const len = 2 + rand() * 2;
     const st = new THREE.Mesh(new THREE.ConeGeometry(0.55 + rand() * 0.3, len, 7), stalMat);
     st.position.copy(f.p).addScaledVector(f.bin, 5.4 - len / 2).addScaledVector(f.nor, (rand() - 0.5) * 6);
     orientFrame(st, f);
     st.rotateX(Math.PI); // ujung ke bawah
     scene.add(st);
   }
-  for (let i = 0; i < 10; i++) {
+  for (let i = 0; i < 14; i++) {
     const u = 0.14 + rand() * 0.13;
     const f = frameAt(u);
-    const len = 1 + rand() * 1.6;
+    const len = 1.5 + rand() * 1.8;
     const st = new THREE.Mesh(new THREE.ConeGeometry(0.6 + rand() * 0.3, len, 7), stalMat);
     st.position.copy(f.p).addScaledVector(f.bin, -5.2 + len / 2).addScaledVector(f.nor, (rand() > 0.5 ? 1 : -1) * (3.6 + rand() * 0.8));
     orientFrame(st, f);
@@ -484,10 +484,11 @@ const caveCrystals = [];
   for (let i = 0; i < 14; i++) {
     const u = 0.14 + rand() * 0.13;
     const f = frameAt(u);
-    const cr = new THREE.Mesh(new THREE.OctahedronGeometry(0.5 + rand() * 0.6), caveCrystalMats[i % 3]);
+    const cr = new THREE.Mesh(new THREE.OctahedronGeometry(0.4 + rand() * 0.4), caveCrystalMats[i % 3]);
+    // Menempel di dinding tabung (bukan melayang di tengah, supaya kamera tidak menabraknya)
     cr.position.copy(f.p)
-      .addScaledVector(f.nor, (rand() > 0.5 ? 1 : -1) * (3.8 + rand() * 0.8))
-      .addScaledVector(f.bin, (rand() - 0.5) * 7);
+      .addScaledVector(f.nor, (rand() > 0.5 ? 1 : -1) * (4.9 + rand() * 0.5))
+      .addScaledVector(f.bin, (rand() - 0.5) * 4);
     cr.rotation.set(rand() * 3, rand() * 3, 0);
     scene.add(cr);
     caveCrystals.push(cr);
@@ -544,9 +545,9 @@ const fishes = [];
     const u = 0.52 + (0.28 * i) / 8;
     const f = frameAt(u);
     const s = i % 2 === 0 ? 1 : -1;
-    const dh = 4 + rand() * 2;
+    const dh = 8 + rand() * 4;
     const dune = new THREE.Mesh(new THREE.ConeGeometry(10 + rand() * 4, dh, 8), new THREE.MeshBasicMaterial({ color: 0xffc800 }));
-    dune.position.copy(f.p).addScaledVector(f.nor, s * (8 + rand() * 6));
+    dune.position.copy(f.p).addScaledVector(f.nor, s * (15 + rand() * 10));
     dune.position.y = dh / 2;
     dune.rotation.y = rand() * Math.PI;
     scene.add(dune);
@@ -555,24 +556,24 @@ const fishes = [];
   const seaSurface = new THREE.Mesh(new THREE.BoxGeometry(185, 0.6, 215), new THREE.MeshBasicMaterial({ color: 0xd6f2ff, transparent: true, opacity: 0.9, side: THREE.DoubleSide }));
   seaSurface.position.set(-97.5, 25, -82.5);
   scene.add(seaSurface);
-  // Matahari yang tembus dari permukaan, tepat di atas rel (biar kebaca dari
-  // dalam terowongan saat mendekat, bukan cuma kalau menengadah)
-  const sunPatch = new THREE.Mesh(new THREE.CircleGeometry(20, 24), new THREE.MeshBasicMaterial({ color: 0xfff6c0, transparent: true, opacity: 1.0, side: THREE.DoubleSide }));
-  sunPatch.rotation.x = -Math.PI / 2;
+  // Matahari di bawah laut: cakram tegak menghadap kereta yang datang,
+  // tepat di bawah permukaan (biar kebaca sebagai matahari, bukan langit-langit)
+  const sunDisc = new THREE.Mesh(new THREE.CircleGeometry(12, 24), new THREE.MeshBasicMaterial({ color: 0xfff2a0, transparent: true, opacity: 0.95, side: THREE.DoubleSide, fog: false }));
   {
-    const sf = frameAt(0.66);
-    sunPatch.position.set(sf.p.x, 24.4, sf.p.z);
+    const sf = frameAt(0.70);
+    sunDisc.position.set(sf.p.x, 24.5, sf.p.z);
+    sunDisc.lookAt(frameAt(0.55).p);
   }
-  scene.add(sunPatch);
-  // Sinar matahari menembus air (pita cahaya tipis di sepanjang terowongan)
+  scene.add(sunDisc);
+  // Sinar matahari menembus air (pita cahaya kuning tipis di sepanjang terowongan)
   for (let i = 0; i < 8; i++) {
     const u = 0.53 + (0.26 * i) / 7;
     const f = frameAt(u);
-    const shaft = new THREE.Mesh(new THREE.PlaneGeometry(3, 26), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.10, side: THREE.DoubleSide, depthWrite: false }));
+    const shaft = new THREE.Mesh(new THREE.PlaneGeometry(2, 26), new THREE.MeshBasicMaterial({ color: 0xffe98a, transparent: true, opacity: 0.12, side: THREE.DoubleSide, depthWrite: false, fog: false }));
     shaft.position.copy(f.p);
     shaft.position.y = 13;
     shaft.rotation.y = Math.atan2(f.tan.x, f.tan.z);
-    shaft.rotation.z = 0.5;
+    shaft.rotation.z = 0.6;
     scene.add(shaft);
   }
   // Tebing pantai (timur & selatan): dua tingkat bertumpuk + variasi ukuran
@@ -601,6 +602,13 @@ const fishes = [];
     up.rotation.y = (rand() - 0.5) * 0.12;
     up.castShadow = true; up.receiveShadow = true;
     scene.add(up);
+    // Tonjolan batu di muka tebing (biar tidak rata)
+    const oh = 3 + rand() * 5;
+    const out = new THREE.Mesh(new THREE.BoxGeometry(2 + rand() * 2, oh, 2 + rand() * 2), rockMat());
+    out.position.set(x + (rand() - 0.5) * (w + 6), 5 + rand() * 8, z + (rand() - 0.5) * (d + 6));
+    out.rotation.y = rand() * Math.PI;
+    out.castShadow = true; out.receiveShadow = true;
+    scene.add(out);
     // Batu besar di kaki tebing (sisi pantai)
     if (rand() < 0.7) {
       const bh = 2 + rand() * 2;
@@ -689,6 +697,9 @@ const fishes = [];
     if (sx < -5 && sz < 25) {
       // di laut: stud disembunyikan (pasir menutupi dasar laut)
       m4.makeScale(0, 0, 0);
+    } else if ((Math.abs(sx - 42) < 26 && Math.abs(sz - 44) < 20) || (Math.abs(sx + 52) < 18 && Math.abs(sz - 72) < 14)) {
+      // di danau: stud disembunyikan (air menutupi dasar danau)
+      m4.makeScale(0, 0, 0);
     } else {
       m4.makeTranslation(sx, 0.25, sz);
     }
@@ -718,22 +729,28 @@ for (let i = 0; i < 9; i++) {
   hill.castShadow = true; hill.receiveShadow = true;
   scene.add(hill);
 }
-// Danau biru
+// Danau biru (rata dengan tanah + tepi pasir, bukan papan biru terangkat)
 {
-  const pond = box(46, 0.6, 32, 0x3aa7ff, 42, 0.3, 44, false);
-  pond.receiveShadow = true; scene.add(pond);
-  const pond2 = box(30, 0.6, 22, 0x3aa7ff, -52, 0.3, 72, false);
-  pond2.receiveShadow = true; scene.add(pond2);
+  const rimMat = lambert(0xe8d8a0);
+  const waterMat = new THREE.MeshLambertMaterial({ color: 0x4aa8ff, transparent: true, opacity: 0.85 });
+  const rim = new THREE.Mesh(new THREE.BoxGeometry(50, 0.25, 36), rimMat);
+  rim.position.set(42, 0.0, 44); rim.receiveShadow = true; scene.add(rim);
+  const pond = new THREE.Mesh(new THREE.BoxGeometry(46, 0.3, 32), waterMat);
+  pond.position.set(42, 0.05, 44); pond.receiveShadow = true; scene.add(pond);
+  const rim2 = new THREE.Mesh(new THREE.BoxGeometry(34, 0.25, 26), rimMat);
+  rim2.position.set(-52, 0.0, 72); rim2.receiveShadow = true; scene.add(rim2);
+  const pond2 = new THREE.Mesh(new THREE.BoxGeometry(30, 0.3, 22), waterMat);
+  pond2.position.set(-52, 0.05, 72); pond2.receiveShadow = true; scene.add(pond2);
 }
 // Pohon balok warna-warni
 const leafColors = [0x2fae4e, 0x37c978, 0xff7fb0, 0xb06bff, 0xffb347, 0x2fae4e];
 function makeTree(x, z, s = 1) {
   const g = new THREE.Group();
-  const trunk = box(1.2 * s, 3.4 * s, 1.2 * s, 0x8a5a2b, 0, 1.7 * s, 0);
+  const trunk = box(1.8 * s, 4.0 * s, 1.8 * s, 0x8a5a2b, 0, 2.0 * s, 0);
   g.add(trunk);
   const leaf = leafColors[Math.floor(rand() * leafColors.length)];
-  g.add(box(3.6 * s, 2.4 * s, 3.6 * s, leaf, 0, 4.4 * s, 0));
-  g.add(box(2.4 * s, 1.8 * s, 2.4 * s, leaf, 0, 6.2 * s, 0));
+  g.add(box(3.6 * s, 2.4 * s, 3.6 * s, leaf, 0, 4.6 * s, 0));
+  g.add(box(2.4 * s, 1.8 * s, 2.4 * s, leaf, 0, 6.4 * s, 0));
   g.position.set(x, 0, z);
   g.rotation.y = rand() * Math.PI;
   return g;
