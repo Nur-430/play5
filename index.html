@@ -193,6 +193,79 @@ const trackLength = curve.getLength();
 const spaced = curve.getSpacedPoints(TRACK_SEGMENTS);
 const frames = curve.computeFrenetFrames(TRACK_SEGMENTS, true);
 
+// ---------- Banking rel (miring ke dalam belokan, seperti roller coaster beneran) ----------
+// Frame Frenet asli tidak punya banking lateral (binormal hanya condong ikut
+// tanjakan), jadi rel dibuat miring ke pusat belokan berdasarkan kelengkungan
+// + kecepatan setempat. Frame yang sudah banking ini yang dipakai semua bagian:
+// rel, bantalan, kristal, gua, terowongan, dan gerbong.
+const bankAngles = new Float32Array(TRACK_SEGMENTS + 1);
+{
+  const wrapU = (u) => ((u % 1) + 1) % 1;
+  const upV = new THREE.Vector3(0, 1, 0);
+  // 1) Simulasi kecepatan satu putaran (fisika yang sama dengan saat naik) supaya
+  //    banking pas: hampir datar saat pelan (stasiun), miring saat kencang di belokan.
+  const simSpeed = new Float32Array(TRACK_SEGMENTS + 1);
+  {
+    let ss = 0, sp = 5;
+    let guard = 0;
+    while (ss < trackLength && guard++ < 20000) {
+      const uu = (ss / trackLength) % 1;
+      simSpeed[Math.min(TRACK_SEGMENTS, Math.round(uu * TRACK_SEGMENTS))] = sp;
+      const tan = curve.getTangentAt(uu);
+      sp += (-tan.y * 16) * 0.05;
+      sp += (8 - sp) * 0.06 * 0.05;
+      sp = Math.max(4.5, Math.min(24, sp));
+      ss += sp * 0.05;
+    }
+    let last = 5;
+    for (let i = 0; i <= TRACK_SEGMENTS; i++) {
+      if (simSpeed[i] > 0) last = simSpeed[i];
+      else simSpeed[i] = last;
+    }
+  }
+  // 2) Sudut bank mentah dari kelengkungan lateral + kecepatan setempat
+  const rawBank = new Float32Array(TRACK_SEGMENTS + 1);
+  const rawH = [];
+  for (let i = 0; i <= TRACK_SEGMENTS; i++) {
+    const u = i / TRACK_SEGMENTS;
+    const e = 0.004;
+    const T1 = curve.getTangentAt(wrapU(u - e));
+    const T2 = curve.getTangentAt(wrapU(u + e));
+    const kv = T2.clone().sub(T1).divideScalar(2 * e * trackLength);
+    const klat = kv.clone().addScaledVector(upV, -kv.dot(upV));
+    const kh = klat.length();
+    const v = simSpeed[i];
+    rawBank[i] = Math.min(Math.atan((v * v * kh) / 9.8), 0.5);
+    rawH.push(kh > 1e-5 ? klat.divideScalar(kh) : new THREE.Vector3(0, 0, 0));
+  }
+  // 3) Haluskan (melingkar, biar sambungan putaran tidak patah) + terapkan ke frame
+  const tB = new THREE.Vector3(), tN = new THREE.Vector3(), tH = new THREE.Vector3(), tR = new THREE.Vector3();
+  for (let i = 0; i <= TRACK_SEGMENTS; i++) {
+    const u = i / TRACK_SEGMENTS;
+    let s = 0; tH.set(0, 0, 0);
+    for (let j = -3; j <= 3; j++) {
+      const k = (((i + j) % (TRACK_SEGMENTS + 1)) + TRACK_SEGMENTS + 1) % (TRACK_SEGMENTS + 1);
+      s += rawBank[k]; tH.add(rawH[k]);
+    }
+    // Datar di sekitar stasiun (u=0): kereta berangkat / berhenti dalam keadaan tegak
+    const du = Math.min(u, 1 - u);
+    const theta = (s / 7) * THREE.MathUtils.smoothstep(du, 0, 0.025);
+    if (tH.lengthSq() < 1e-6 || theta < 0.001) { bankAngles[i] = 0; continue; }
+    tH.normalize();
+    tR.copy(frames.normals[i]).negate(); // kanan rel (frame asli)
+    bankAngles[i] = theta * Math.sign(tH.dot(tR)); // bertanda: + = miring ke kanan
+    const B = frames.binormals[i], T = frames.tangents[i];
+    tB.copy(B).multiplyScalar(Math.cos(theta)).addScaledVector(tH, Math.sin(theta));
+    tB.addScaledVector(T, -tB.dot(T)).normalize(); // tegak lurus tangent
+    tN.crossVectors(tB, T); // samping rel (kiri)
+    frames.normals[i].copy(tN);
+    frames.binormals[i].copy(tB);
+  }
+}
+function bankAngleAt(u) {
+  return bankAngles[Math.min(TRACK_SEGMENTS, Math.round(u * TRACK_SEGMENTS))];
+}
+
 function offsetPoint(t, nOff, bOff) {
   const i = Math.min(TRACK_SEGMENTS, Math.round(t * TRACK_SEGMENTS));
   const p = curve.getPointAt(t);
@@ -627,23 +700,26 @@ for (let i = 0; i < 8; i++) {
   scene.add(plat);
 }
 
-// ---------- Kereta (kamera POV) + partikel angin ----------
-const cartFront = new THREE.Group();
+// ---------- Gerbong (objek dunia: posisinya mengikuti frame rel yang sudah banking) ----------
+// Koordinat lokal gerbong: asal di titik rel, +Y = atas rel, +Z = arah jalan.
+// Kamera duduk di (0, 1.35, 0), jadi semua bagian dihitung dari sana.
+const cart = new THREE.Group();
 {
-  const panel = box(1.7, 0.45, 0.18, 0xe23b3b, 0, -0.62, -1.15, false);
-  cartFront.add(panel);
-  const bar = cyl(0.06, 0.06, 1.5, 0xdfe6ea, 0, -0.38, -1.05, 8);
+  cart.add(box(1.7, 0.45, 0.18, 0xe23b3b, 0, 0.73, 1.15, false));
+  const bar = cyl(0.06, 0.06, 1.5, 0xdfe6ea, 0, 0.97, 1.05, 8);
   bar.rotation.z = Math.PI / 2;
-  cartFront.add(bar);
-  const sideL = box(0.12, 0.3, 0.9, 0xe23b3b, -0.85, -0.5, -0.7, false);
-  const sideR = box(0.12, 0.3, 0.9, 0xe23b3b, 0.85, -0.5, -0.7, false);
-  cartFront.add(sideL, sideR);
-  // Lantai + dinding bawah gerbong: bagian ini yang "menempel" di rel
-  cartFront.add(box(1.7, 0.1, 1.6, 0x9c1f1f, 0, -0.82, -0.6, false));
-  cartFront.add(box(0.12, 0.5, 1.6, 0xc22a2a, -0.85, -0.55, -0.6, false));
-  cartFront.add(box(0.12, 0.5, 1.6, 0xc22a2a, 0.85, -0.55, -0.6, false));
-  cartFront.add(box(1.5, 0.5, 0.14, 0x7a1515, 0, -0.55, -1.0, false));
-  camera.add(cartFront);
+  cart.add(bar);
+  cart.add(box(0.12, 0.3, 0.9, 0xe23b3b, -0.85, 0.85, 0.7, false));
+  cart.add(box(0.12, 0.3, 0.9, 0xe23b3b, 0.85, 0.85, 0.7, false));
+  cart.add(box(1.7, 0.1, 1.6, 0x9c1f1f, 0, 0.53, 0.6, false));
+  cart.add(box(0.12, 0.5, 1.6, 0xc22a2a, -0.85, 0.8, 0.6, false));
+  cart.add(box(0.12, 0.5, 1.6, 0xc22a2a, 0.85, 0.8, 0.6, false));
+  cart.add(box(1.5, 0.5, 0.14, 0x7a1515, 0, 0.8, 1.0, false));
+  // Roda di atas rel (rel ada di x = ±0.55, y = 0.35)
+  for (const [wx, wz] of [[-0.55, 0.35], [0.55, 0.35], [-0.55, 1.0], [0.55, 1.0]]) {
+    cart.add(box(0.18, 0.3, 0.5, 0x222222, wx, 0.3, wz, false));
+  }
+  scene.add(cart);
 }
 // Partikel angin (anak kamera)
 let windPts, windPos;
@@ -891,12 +967,12 @@ function animate() {
     const p0 = curve.getPointAt(0);
     camera.position.set(p0.x + Math.cos(menuAngle) * 22, p0.y + 9, p0.z + Math.sin(menuAngle) * 22);
     camera.lookAt(p0.x, p0.y + 2, p0.z);
-    cartFront.visible = false;
+    cart.visible = false;
     windPts.material.opacity = 0;
     bubblePts.material.opacity = 0;
     if (windGain) windGain.gain.value = 0;
   } else {
-    cartFront.visible = true;
+    cart.visible = true;
     if (state === 'riding') {
       // Fisika sederhana: cepat saat turun, lambat saat naik
       const u = (s / trackLength) % 1;
@@ -906,7 +982,7 @@ function animate() {
       speed = Math.max(4.5, Math.min(24, speed));
       s += speed * dt;
       if (s >= trackLength) { s -= trackLength; lap++; showMessage('Satu putaran selesai! Lagi yuk!'); rainbowHit = false; castleHit = false; }
-      // Gerbong mengikuti kemiringan rel (diurus di orientasi kamera di bawah)
+      // Gerbong mengikuti kemiringan rel (diurus di orientasi gerbong + kamera di bawah)
       yawOff *= (1 - dt * 0.4); pitchOff *= (1 - dt * 0.4);
       // Pesan seru
       if (tan.y < -0.22 && speed > 14) {
@@ -922,20 +998,25 @@ function animate() {
       $('lap').textContent = lap;
       $('progressBar').style.width = ((s / trackLength) * 100).toFixed(1) + '%';
     }
-    // Posisi + orientasi kamera mengikuti frame rel (normal = samping,
-    // binormal = atas): gerbong (anak kamera) jadi miring persis seperti rel.
+    // Gerbong (objek dunia) mengikuti frame rel yang sudah banking;
+    // kamera = kepala penumpang: sebagian besar tegak, sedikit condong.
     const u2 = (s / trackLength) % 1;
     const idx = Math.min(TRACK_SEGMENTS, Math.round(u2 * TRACK_SEGMENTS));
     const p = curve.getPointAt(u2);
     const tan2 = frames.tangents[idx];
     const nor2 = frames.normals[idx];
     const bin2 = frames.binormals[idx];
+    _tmpM.makeBasis(nor2, bin2, tan2);
+    cart.quaternion.setFromRotationMatrix(_tmpM);
+    cart.position.copy(p);
     camPos.copy(p).addScaledVector(bin2, 1.35);
     camera.position.copy(camPos);
-    _tmpM.makeBasis(_tmpV.copy(nor2).negate(), bin2, _tmpV2.copy(tan2).negate());
-    camera.quaternion.setFromRotationMatrix(_tmpM);
+    camera.up.set(0, 1, 0);
+    _tmpV.copy(p).addScaledVector(tan2, 9).addScaledVector(bin2, 0.6);
+    camera.lookAt(_tmpV);
     camera.rotateY(yawOff);
-    camera.rotateX(pitchOff - 0.06);
+    camera.rotateX(pitchOff);
+    camera.rotateZ(-bankAngleAt(u2) * 0.3);
     // Angin (di darat) & gelembung (di bawah air)
     const windStrength = state === 'riding' ? speed / 24 : 0;
     windPts.material.opacity = windStrength * 0.7 * (1 - waterF) * (1 - 0.65 * caveF);

@@ -7,9 +7,10 @@ Game 3D ala Roblox yang bisa langsung dimainkan di browser. Dibangun dengan
 ## Gamenya
 
 Kamu naik roller coaster dari sudut pandang orang pertama (POV) di dunia
-fantasi balok warna-warni. Gerbong duduk di atas rel dan **mengikuti
-kemiringan rel persis** — miring saat belok, menunduk saat turun, persis
-seperti POV roller coaster beneran.
+fantasi balok warna-warni. Relnya **banking di belokan** seperti roller
+coaster beneran — miring ke dalam tikungan saat kereta melaju kencang — dan
+gerbong duduk di atas rel mengikuti kemiringan itu persis: miring saat
+belok, menunduk saat turun.
 
 Satu putaran penuh ganti-ganti tempat:
 
