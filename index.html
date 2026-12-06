@@ -425,13 +425,20 @@ const caveCrystals = [];
   }
 }
 
+// Kurva sejajar rel pada satu ruas (untuk garis kilau kaca)
+function offsetSubCurve(u0, u1, nOff, bOff, samples = 60) {
+  const pts = [];
+  for (let i = 0; i <= samples; i++) pts.push(offsetPoint(u0 + (u1 - u0) * (i / samples), nOff, bOff));
+  return new THREE.CatmullRomCurve3(pts, false, 'catmullrom');
+}
+
 // --- Terowongan Kaca Bawah Air (u 0.55-0.78): tabung kaca + ikan + rumput laut ---
 const fishes = [];
 {
   const waterCurve = subCurve(0.55, 0.78);
   const glassTube = new THREE.Mesh(
     new THREE.TubeGeometry(waterCurve, 140, 5.2, 14, false),
-    new THREE.MeshPhongMaterial({ color: 0xbfeaff, transparent: true, opacity: 0.32, shininess: 120, specular: 0xffffff, side: THREE.DoubleSide, depthWrite: false })
+    new THREE.MeshPhongMaterial({ color: 0xeaf7ff, transparent: true, opacity: 0.4, shininess: 120, specular: 0xffffff, side: THREE.DoubleSide, depthWrite: false })
   );
   scene.add(glassTube);
   // Cincin penyangga kaca
@@ -458,12 +465,20 @@ const fishes = [];
     weed.rotation.z = (rand() - 0.5) * 0.25;
     scene.add(weed);
   }
-  // Ikan warna-warni berenang di luar kaca (emissive supaya warnanya tembus birunya air)
+  // Garis kilau kaca (biar tabungnya kebaca dari dalam, bukan cuma cincinnya)
+  {
+    const shineMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.35 });
+    for (const [nOff, bOff] of [[3.8, 3.2], [-3.8, 3.2], [0, 4.9]]) {
+      const shine = new THREE.Mesh(new THREE.TubeGeometry(offsetSubCurve(0.55, 0.78, nOff, bOff), 100, 0.09, 6, false), shineMat);
+      scene.add(shine);
+    }
+  }
+  // Ikan warna-warni berenang di luar kaca (Basic = warna murni, tidak pudar oleh cahaya biru)
   const fishCols = [0xff8c42, 0xff7fb0, 0xffd93d, 0x7ee7ff, 0xc77dff];
-  for (let i = 0; i < 10; i++) {
+  for (let i = 0; i < 14; i++) {
     const g = new THREE.Group();
     const col = fishCols[i % fishCols.length];
-    const fishMat = new THREE.MeshLambertMaterial({ color: col, emissive: col, emissiveIntensity: 0.55 });
+    const fishMat = new THREE.MeshBasicMaterial({ color: col });
     const body = new THREE.Mesh(new THREE.SphereGeometry(0.9, 10, 8), fishMat);
     body.scale.set(0.7, 0.8, 1.8);
     g.add(body);
@@ -706,30 +721,44 @@ for (let i = 0; i < 8; i++) {
 // Kamera duduk di (0, 1.35, 0), jadi semua bagian dihitung dari sana.
 const cart = new THREE.Group();
 {
-  // Material gerbong: sedikit emissive supaya tidak hitam pekat saat membelakangi matahari
-  const cartMat = (c) => new THREE.MeshLambertMaterial({ color: c, emissive: c, emissiveIntensity: 0.3 });
+  // Material gerbong: emissive kuat supaya merahnya tetap menyala walau membelakangi matahari
+  const cartMat = (c) => new THREE.MeshLambertMaterial({ color: c, emissive: c, emissiveIntensity: 0.85 });
   const cPart = (w, h, d, c, x, y, z) => {
     const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), cartMat(c));
     m.position.set(x, y, z);
     m.castShadow = true; m.receiveShadow = true;
     return m;
   };
-  cart.add(cPart(1.7, 0.35, 0.18, 0xe23b3b, 0, 0.66, 1.15));
-  const bar = cyl(0.06, 0.06, 1.5, 0xdfe6ea, 0, 0.88, 1.05, 8);
+  // Profil dibuat lebih ramping & rendah: di jalan lurus gerbong cuma strip tipis di
+  // bawah layar; saat belok, sisi yang naik itulah bukti gerbong mengikuti rel.
+  cart.add(cPart(1.4, 0.3, 0.18, 0xe23b3b, 0, 0.6, 1.15));
+  const bar = cyl(0.06, 0.06, 1.3, 0xdfe6ea, 0, 0.8, 1.05, 8);
   bar.rotation.z = Math.PI / 2;
   cart.add(bar);
-  cart.add(cPart(0.12, 0.25, 0.9, 0xe23b3b, -0.85, 0.78, 0.7));
-  cart.add(cPart(0.12, 0.25, 0.9, 0xe23b3b, 0.85, 0.78, 0.7));
-  cart.add(cPart(1.7, 0.1, 1.3, 0x9c1f1f, 0, 0.53, 0.5));
-  cart.add(cPart(0.12, 0.35, 1.3, 0xc22a2a, -0.85, 0.72, 0.5));
-  cart.add(cPart(0.12, 0.35, 1.3, 0xc22a2a, 0.85, 0.72, 0.5));
-  cart.add(cPart(1.5, 0.4, 0.14, 0x7a1515, 0, 0.72, 1.0));
+  cart.add(cPart(0.12, 0.2, 0.9, 0xe23b3b, -0.85, 0.74, 0.7));
+  cart.add(cPart(0.12, 0.2, 0.9, 0xe23b3b, 0.85, 0.74, 0.7));
+  cart.add(cPart(1.7, 0.1, 1.1, 0x9c1f1f, 0, 0.53, 0.45));
+  cart.add(cPart(0.12, 0.3, 1.1, 0xc22a2a, -0.85, 0.68, 0.45));
+  cart.add(cPart(0.12, 0.3, 1.1, 0xc22a2a, 0.85, 0.68, 0.45));
+  cart.add(cPart(1.5, 0.35, 0.14, 0x7a1515, 0, 0.66, 1.0));
   // Roda di atas rel (rel ada di x = ±0.55, y = 0.35)
   for (const [wx, wz] of [[-0.55, 0.35], [0.55, 0.35], [-0.55, 1.0], [0.55, 1.0]]) {
     cart.add(cPart(0.18, 0.3, 0.5, 0x222222, wx, 0.3, wz));
   }
   scene.add(cart);
 }
+// Tekstur titik bulat lembut (biar partikel angin & gelembung bulat, bukan kotak)
+function dotTexture() {
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const g = c.getContext('2d');
+  const grad = g.createRadialGradient(32, 32, 0, 32, 32, 30);
+  grad.addColorStop(0, 'rgba(255,255,255,1)');
+  grad.addColorStop(0.6, 'rgba(255,255,255,0.7)');
+  grad.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = grad; g.fillRect(0, 0, 64, 64);
+  return new THREE.CanvasTexture(c);
+}
+const softDot = dotTexture();
 // Partikel angin (anak kamera)
 let windPts, windPos;
 {
@@ -742,7 +771,7 @@ let windPts, windPos;
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(windPos, 3));
-  windPts = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xffffff, size: 0.09, transparent: true, opacity: 0 }));
+  windPts = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xffffff, size: 0.09, transparent: true, opacity: 0, map: softDot, depthWrite: false }));
   camera.add(windPts);
 }
 // Gelembung air (anak kamera, hanya kelihatan di terowongan bawah air)
@@ -757,7 +786,7 @@ let bubblePts, bubblePos;
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(bubblePos, 3));
-  bubblePts = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xdff6ff, size: 0.14, transparent: true, opacity: 0 }));
+  bubblePts = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xdff6ff, size: 0.14, transparent: true, opacity: 0, map: softDot, depthWrite: false }));
   camera.add(bubblePts);
 }
 
