@@ -431,7 +431,7 @@ const fishes = [];
   const waterCurve = subCurve(0.55, 0.78);
   const glassTube = new THREE.Mesh(
     new THREE.TubeGeometry(waterCurve, 140, 5.2, 14, false),
-    new THREE.MeshPhongMaterial({ color: 0xbfeaff, transparent: true, opacity: 0.22, shininess: 120, specular: 0xffffff, side: THREE.DoubleSide, depthWrite: false })
+    new THREE.MeshPhongMaterial({ color: 0xbfeaff, transparent: true, opacity: 0.32, shininess: 120, specular: 0xffffff, side: THREE.DoubleSide, depthWrite: false })
   );
   scene.add(glassTube);
   // Cincin penyangga kaca
@@ -458,25 +458,26 @@ const fishes = [];
     weed.rotation.z = (rand() - 0.5) * 0.25;
     scene.add(weed);
   }
-  // Ikan warna-warni berenang di luar kaca
+  // Ikan warna-warni berenang di luar kaca (emissive supaya warnanya tembus birunya air)
   const fishCols = [0xff8c42, 0xff7fb0, 0xffd93d, 0x7ee7ff, 0xc77dff];
   for (let i = 0; i < 10; i++) {
     const g = new THREE.Group();
     const col = fishCols[i % fishCols.length];
-    const body = new THREE.Mesh(new THREE.SphereGeometry(0.7, 10, 8), lambert(col));
+    const fishMat = new THREE.MeshLambertMaterial({ color: col, emissive: col, emissiveIntensity: 0.55 });
+    const body = new THREE.Mesh(new THREE.SphereGeometry(0.9, 10, 8), fishMat);
     body.scale.set(0.7, 0.8, 1.8);
     g.add(body);
-    const tail = new THREE.Mesh(new THREE.ConeGeometry(0.5, 1.0, 4), lambert(col));
+    const tail = new THREE.Mesh(new THREE.ConeGeometry(0.65, 1.2, 4), fishMat);
     tail.rotation.x = -Math.PI / 2;
-    tail.position.z = -1.5;
+    tail.position.z = -1.8;
     g.add(tail);
     const eyeMat = lambert(0x222222);
     for (const s of [-1, 1]) {
-      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.12, 6, 6), eyeMat);
-      eye.position.set(s * 0.35, 0.25, 0.95);
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.14, 6, 6), eyeMat);
+      eye.position.set(s * 0.42, 0.3, 1.15);
       g.add(eye);
     }
-    g.userData = { u: 0.56 + rand() * 0.2, lat: (rand() > 0.5 ? 1 : -1) * (6.5 + rand() * 4), vert: (rand() - 0.5) * 5, speed: 0.004 + rand() * 0.006, phase: rand() * 6.28, tail };
+    g.userData = { u: 0.56 + rand() * 0.2, lat: (rand() > 0.5 ? 1 : -1) * (5.8 + rand() * 3), vert: (rand() - 0.5) * 5, speed: 0.004 + rand() * 0.006, phase: rand() * 6.28, tail };
     scene.add(g);
     fishes.push(g);
   }
@@ -705,19 +706,27 @@ for (let i = 0; i < 8; i++) {
 // Kamera duduk di (0, 1.35, 0), jadi semua bagian dihitung dari sana.
 const cart = new THREE.Group();
 {
-  cart.add(box(1.7, 0.45, 0.18, 0xe23b3b, 0, 0.73, 1.15, false));
-  const bar = cyl(0.06, 0.06, 1.5, 0xdfe6ea, 0, 0.97, 1.05, 8);
+  // Material gerbong: sedikit emissive supaya tidak hitam pekat saat membelakangi matahari
+  const cartMat = (c) => new THREE.MeshLambertMaterial({ color: c, emissive: c, emissiveIntensity: 0.3 });
+  const cPart = (w, h, d, c, x, y, z) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), cartMat(c));
+    m.position.set(x, y, z);
+    m.castShadow = true; m.receiveShadow = true;
+    return m;
+  };
+  cart.add(cPart(1.7, 0.35, 0.18, 0xe23b3b, 0, 0.66, 1.15));
+  const bar = cyl(0.06, 0.06, 1.5, 0xdfe6ea, 0, 0.88, 1.05, 8);
   bar.rotation.z = Math.PI / 2;
   cart.add(bar);
-  cart.add(box(0.12, 0.3, 0.9, 0xe23b3b, -0.85, 0.85, 0.7, false));
-  cart.add(box(0.12, 0.3, 0.9, 0xe23b3b, 0.85, 0.85, 0.7, false));
-  cart.add(box(1.7, 0.1, 1.6, 0x9c1f1f, 0, 0.53, 0.6, false));
-  cart.add(box(0.12, 0.5, 1.6, 0xc22a2a, -0.85, 0.8, 0.6, false));
-  cart.add(box(0.12, 0.5, 1.6, 0xc22a2a, 0.85, 0.8, 0.6, false));
-  cart.add(box(1.5, 0.5, 0.14, 0x7a1515, 0, 0.8, 1.0, false));
+  cart.add(cPart(0.12, 0.25, 0.9, 0xe23b3b, -0.85, 0.78, 0.7));
+  cart.add(cPart(0.12, 0.25, 0.9, 0xe23b3b, 0.85, 0.78, 0.7));
+  cart.add(cPart(1.7, 0.1, 1.3, 0x9c1f1f, 0, 0.53, 0.5));
+  cart.add(cPart(0.12, 0.35, 1.3, 0xc22a2a, -0.85, 0.72, 0.5));
+  cart.add(cPart(0.12, 0.35, 1.3, 0xc22a2a, 0.85, 0.72, 0.5));
+  cart.add(cPart(1.5, 0.4, 0.14, 0x7a1515, 0, 0.72, 1.0));
   // Roda di atas rel (rel ada di x = ±0.55, y = 0.35)
   for (const [wx, wz] of [[-0.55, 0.35], [0.55, 0.35], [-0.55, 1.0], [0.55, 1.0]]) {
-    cart.add(box(0.18, 0.3, 0.5, 0x222222, wx, 0.3, wz, false));
+    cart.add(cPart(0.18, 0.3, 0.5, 0x222222, wx, 0.3, wz));
   }
   scene.add(cart);
 }
@@ -1020,7 +1029,7 @@ function animate() {
     // Angin (di darat) & gelembung (di bawah air)
     const windStrength = state === 'riding' ? speed / 24 : 0;
     windPts.material.opacity = windStrength * 0.7 * (1 - waterF) * (1 - 0.65 * caveF);
-    bubblePts.material.opacity = waterF * 0.85;
+    bubblePts.material.opacity = 0.85 * THREE.MathUtils.smoothstep(waterF, 0.15, 0.6);
     if (state === 'riding') {
       const arr = windPos;
       for (let i = 0; i < arr.length; i += 3) {
