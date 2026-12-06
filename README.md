@@ -7,9 +7,21 @@ Game 3D ala Roblox yang bisa langsung dimainkan di browser. Dibangun dengan
 ## Gamenya
 
 Kamu naik roller coaster dari sudut pandang orang pertama (POV) di dunia
-fantasi balok warna-warni: lewat pelangi, istana, pulau melayang, jamur
-raksasa, dan danau biru. Kereta melaju sendiri mengikuti rel — cepat saat
-turun, lambat saat naik, dan miring saat belok.
+fantasi balok warna-warni. Gerbong duduk di atas rel dan **mengikuti
+kemiringan rel persis** — miring saat belok, menunduk saat turun, persis
+seperti POV roller coaster beneran.
+
+Satu putaran penuh ganti-ganti tempat:
+
+1. **Padang Fantasi** — berangkat dari Stasiun Fantasi
+2. **Gua Kristal** — terowongan batu gelap dengan stalaktit dan kristal
+   menyala warna-warni
+3. **Padang & Pelangi** — keluar gua, lewat pelangi dan istana
+4. **Terowongan Kaca Bawah Air** — menyelam lewat tabung kaca, ikan
+   warna-warni berenang di luar, gelembung naik di sekeliling
+5. **Padang Fantasi** — kembali ke stasiun
+
+Kereta melaju sendiri mengikuti rel — cepat saat turun, lambat saat naik.
 
 Rencana: game ini akan dikembangkan menjadi game edukasi untuk anak umur
 4–9 tahun. Fitur edukasi menyusul.
