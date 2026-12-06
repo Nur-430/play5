@@ -59,7 +59,27 @@
   <small>Geser layar / seret mouse untuk melihat-lihat &nbsp;•&nbsp; Spasi = jeda &nbsp;•&nbsp; Untuk anak 4–9 tahun, didampingi orang dewasa ya</small>
 </div>
 
-<div id="loading"><div class="spin"></div>Memuat dunia fantasi...</div>
+<div id="loading"><div class="spin"></div><span id="loadText">Memuat dunia fantasi...</span><p id="loadError" style="display:none; max-width: 420px; font-size: 14px; line-height: 1.5; color: #ffb3b3; text-align: center;"></p></div>
+
+<script>
+  // Penangkap error + batas waktu loading: kalau game gagal jalan,
+  // jangan biarkan layar loading berputar selamanya tanpa kabar.
+  window.addEventListener('error', function (e) {
+    var el = document.getElementById('loadError');
+    if (el) {
+      el.style.display = 'block';
+      el.textContent = 'Ups, game gagal dimuat: ' + (e.message || 'error tidak diketahui') + '. Coba refresh halaman.';
+    }
+  });
+  setTimeout(function () {
+    var loading = document.getElementById('loading');
+    var err = document.getElementById('loadError');
+    if (loading && loading.style.display !== 'none' && err && !err.textContent) {
+      err.style.display = 'block';
+      err.textContent = 'Loading terlalu lama. Cek koneksi internet lalu refresh halaman.';
+    }
+  }, 15000);
+</script>
 
 <script type="importmap">
 { "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js" } }
